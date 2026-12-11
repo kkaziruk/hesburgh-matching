@@ -107,6 +107,24 @@
     return 0;
   }
   const RANK_LABEL = ["", "Director", "Senior leader", "Top leader"];
+  // A "Rank" column on Speaker Data or # of Events wins over titles. 1 is the highest rank (1 to 4),
+  // or words: Top, Senior, Director, Other (A, B, C, D also work).
+  const RANK_HEADERS = ["Rank", "Speaker Rank", "Ranking", "Speaker Ranking", "Tier", "Speaker Tier", "Level"];
+  function parseRank(raw) {
+    const t = clean(raw);
+    if (!t) return null;
+    const n = /^\d+/.exec(t);
+    if (n) return Math.max(0, Math.min(3, 4 - parseInt(n[0], 10)));
+    if (/^(a|top|high|tier ?1)\b/.test(t)) return 3;
+    if (/^(b|senior|medium|mid|tier ?2)\b/.test(t)) return 2;
+    if (/^(c|director|tier ?3)\b/.test(t)) return 1;
+    if (/^(d|other|low|none|tier ?4)\b/.test(t)) return 0;
+    return null;
+  }
+  function setRank(s, raw) {
+    const r = parseRank(raw);
+    if (r !== null) { s.rank = r; s.rank_sheet = tidy(raw); s.rank_source = "sheet"; }
+  }
 
   // ============================================================ loading
   function loadWorkbook(sheets) {
@@ -179,7 +197,7 @@
       const n = tidy(String(name).replace(/<[^>]*>/g, ""));
       if (!n || /^speakers?$|^full ?name$/i.test(n)) return null;
       for (const s of speakers) if (samePerson(s.name, n)) return s;
-      const s = { name: n, nick: "", title: "", department: "", hometown: "", events: null, events_raw: "", responded: false, months: [], months_raw: "",
+      const s = { rank_sheet: undefined, name: n, nick: "", title: "", department: "", hometown: "", events: null, events_raw: "", responded: false, months: [], months_raw: "",
         size_pref: "", places: "", fun: "", comments: "", priest: false, past_assignments: [] };
       speakers.push(s); byKey.set(clean(n), s);
       return s;
@@ -190,7 +208,7 @@
     if (countSheet) {
       const h = sheets[countSheet][0];
       const ni = headerIndex(h, ["Full Name", "Speakers", "Speaker", "Name"]), fi = headerIndex(h, ["First"]), li = headerIndex(h, ["Last", "Last Name"]);
-      const ei = headerIndex(h, ["# of Events"]), si = headerIndex(h, ["Salutation"]);
+      const ei = headerIndex(h, ["# of Events"]), si = headerIndex(h, ["Salutation"]), ri = headerIndex(h, RANK_HEADERS);
       for (const r of sheets[countSheet].slice(1)) {
         const nm = ni >= 0 && tidy(r[ni]) ? r[ni] : `${tidy(r[fi])} ${tidy(r[li])}`;
         const s = add(nm);
@@ -198,6 +216,7 @@
         const raw = tidy(r[ei]);
         if (raw) { s.events_raw = raw; const n = eventsOf(raw); if (n !== null) { s.events = n; s.responded = true; } }
         if (si >= 0 && tidy(r[si]) && clean(r[si]) !== clean(nameParts(s.name).first)) s.nick = tidy(r[si]);
+        if (ri >= 0) setRank(s, r[ri]);
       }
     }
     const dataSheet = findSheet(sheets, (h) => h.some((x) => /howmany.*events/.test(x)) || h.some((x) => /^speakeremail$/.test(x)));
@@ -209,7 +228,7 @@
         home: headerIndex(h, [/hometown/]), events: headerIndex(h, [/howmany.*events/, "# of events"]),
         size: headerIndex(h, [/clubsize/]), places: headerIndex(h, [/particularclubsorareas/, /placesofinterest/]),
         fun: headerIndex(h, [/funfacts/]), comments: headerIndex(h, [/^additionalcomments/]),
-        monthsText: headerIndex(h, [/whichmonth/]),
+        monthsText: headerIndex(h, [/whichmonth/]), rank: headerIndex(h, RANK_HEADERS),
       };
       const avail = h.map((x, i) => (squash(x) === "availability" ? i : -1)).filter((i) => i >= 0);
       const monthCols = MONTHS.map((m) => h.findIndex((x) => squash(x) === m.toLowerCase() || (m === "January" && squash(x) === "janauary")));
@@ -230,6 +249,7 @@
         const sz = clean(get("size"));
         s.size_pref = /large|big/.test(sz) ? "large" : /small/.test(sz) ? "small" : "";
         s.places = get("places"); s.fun = get("fun"); s.comments = get("comments");
+        if (idx.rank >= 0) setRank(s, r[idx.rank]);
         if (ev || months.length || s.places) s.responded = s.responded || !!ev;
       }
     }
@@ -244,7 +264,7 @@
     }
     for (const s of speakers) {
       s.priest = /\b(rev|fr|father|c\.?s\.?c|priest|chaplain)\b/i.test(`${s.name} ${s.nick} ${s.title}`);
-      s.rank = rankOf(s.title, s.name);
+      if (s.rank_sheet === undefined) { s.rank = rankOf(s.title, s.name); s.rank_source = "title"; }
       s.open_months = !s.months.length;
       if (s.responded && s.open_months) issue("info", s.name, "Said how many events but not which months. Treated as free all year.", "speaker_months");
     }
@@ -260,8 +280,15 @@
       const forLater = noteYears.some((y) => y > target) && !noteYears.includes(target);
       c.note_names = forLater ? [] : speakers.filter((s) => mentions(c.notes, s, speakers)).map((s) => s.name);
       c.note_later = forLater;
-      c.pick_names = c.staff_pick ? speakers.filter((s) => samePerson(s.name, c.staff_pick.split(/\s+-\s+|\(/)[0]) || mentions(c.staff_pick, s, speakers)).map((s) => s.name) : [];
+      c.pick_names = c.staff_pick ? speakers.filter((s) => samePerson(s.name, c.staff_pick.split(/\s+-\s+|\(/)[0]) || mentions(c.staff_pick, s, speakers, true)).map((s) => s.name) : [];
+      // Anything already typed in this year's assignment column is kept: a speaker on the list is booked
+      // (and counts toward their events); anything else ("Manual", "Hold", a name not on the list) is left for staff.
+      c.assigned = c.pick_names.length === 1 ? c.pick_names[0] : "";
+      c.manual = !!c.staff_pick && !c.assigned;
     }
+    const kept = clubs.filter((c) => c.assigned).length, manual = clubs.filter((c) => c.manual);
+    if (kept) issue("info", "Already assigned", `${plural(kept, "club already has", "clubs already have")} a speaker in the ${target} assignment column. They're kept, and count toward those speakers' events.`, "kept");
+    if (manual.length) issue("info", "Left for staff", `${plural(manual.length, "club has", "clubs have")} something other than a listed speaker in the ${target} assignment column, so the matcher leaves them alone: ${manual.map((c) => `${c.name} (“${c.staff_pick}”)`).join(", ")}.`, "manual");
     return { clubs, speakers, issues, year: target, sheets: { clubs: clubSheet, speakers: dataSheet, counts: countSheet }, not_hosting: notHosting };
   }
 
@@ -299,11 +326,11 @@
   const WEIGHTS = {
     fb: [0, 0.5, 1, 1.5, 2], size: [0, 0.5, 1, 1.5, 2], awards: [0, 0.5, 1, 1.5, 2], top: [0, 0.5, 1, 2, 3],
     notes: [0, 0.5, 1, 2, 4], travel: [0, 0.5, 1, 2, 3], size_pref: [0, 0.5, 1, 2, 3], hometown: [0, 0.5, 1, 2, 3],
-    mass: [0, 0.5, 1, 2, 3], months: [0, 0.5, 1, 2, 3], staff_pick: [0, 0.5, 1, 2, 4],
+    mass: [0, 0.5, 1, 2, 3], months: [0, 0.5, 1, 2, 3],
     spread: [0, 0.5, 1, 2, 3], answered: [0, 0.5, 1, 2, 3],
   };
   const DEFAULT_LEVELS = { fb: "Standard", size: "Standard", awards: "Standard", top: "Standard", notes: "Standard", travel: "Standard", size_pref: "Standard", hometown: "Standard",
-    mass: "Standard", months: "Standard", staff_pick: "Off", spread: "Standard", answered: "Standard" };
+    mass: "Standard", months: "Standard", spread: "Standard", answered: "Standard" };
   const weightsFrom = (levels) => Object.fromEntries(Object.keys(WEIGHTS).map((k) => [k, WEIGHTS[k][Math.max(0, LEVEL_NAMES.indexOf((levels || {})[k] || DEFAULT_LEVELS[k]))]]));
 
   const SIZE_VALUE = { AA: 1.0, A: 0.9, B: 0.8, C: 0.7, D: 0.6, E: 0.5, F: 0.4 };
@@ -344,7 +371,6 @@
       size_pref: 4 * w.size_pref * sizeFit,
       mass: 4 * w.mass * mass,
       notes: 25 * w.notes * noted,
-      staff_pick: 25 * w.staff_pick * picked,
       top: 15 * w.top * topFit,
       answered: s.responded ? 0 : -5 * w.answered,
     };
@@ -357,7 +383,7 @@
   function reasons(pair) {
     const out = [], s = pair.speaker, c = pair.club;
     if (pair.noted) out.push(["✓", `Your team's note names them: “${c.notes}”`]);
-    if (pair.picked) out.push(["✓", `Already pencilled in on the sheet`]);
+    if (pair.picked) out.push(["✓", "Already assigned on the sheet"]);
     if (s.rank >= 2 && (c.award || pair.earned >= 0.5)) out.push(["✓", `${c.award ? `${c.award} winner` : `High FB Score (${c.fb})`}, so a ${RANK_LABEL[s.rank].toLowerCase()} speaker: ${s.title}`]);
     else if (c.award && s.rank < 2) out.push(["!", `${c.award} winner, but not one of the higher-ranked speakers. See the other speakers below.`]);
     out.push(["✓", c.open_months && s.open_months ? "Neither side gave months, so any month works" : `Both free in ${monthsText(pair.shared_months)}`]);
@@ -385,11 +411,13 @@
   }
 
   // ============================================================ the grid of every club-speaker pair
-  function buildGrid(data, w, opts) {
-    const speakers = data.speakers.map((s) => Object.assign({}, s, { cap: s.responded ? (s.events ?? 1) : opts.unanswered_cap }));
-    const pairs = data.clubs.map((c) => speakers.map((s) => scorePair(c, s, w, speakers)));
+  function buildGrid(data, clubs, w, opts) {
+    const over = opts.rank_overrides || {};
+    const speakers = data.speakers.map((s) => Object.assign({}, s, { cap: s.responded ? (s.events ?? 1) : opts.unanswered_cap },
+      s.name in over ? { rank: over[s.name], rank_source: "you" } : {}));
+    const pairs = clubs.map((c) => speakers.map((s) => scorePair(c, s, w, speakers)));
     return {
-      clubs: data.clubs, speakers, weights: w, pairs,
+      clubs, speakers, weights: w, pairs,
       at: (c, p) => pairs[c][p],
       forClub: (c) => pairs[c],
       allowed: function* () { for (let c = 0; c < pairs.length; c++) for (let p = 0; p < speakers.length; p++) if (pairs[c][p].allowed) yield [c, p]; },
@@ -471,18 +499,20 @@
 
   function choose(key, grid, pins, notes) {
     const mode = MODES[key], w = grid.weights, nC = grid.clubs.length, nS = grid.speakers.length;
-    const chosen = new Array(nC).fill(null), used = new Array(nS).fill(0), pinned = new Set();
-    for (const [clubId, name] of pins || []) {
+    const chosen = new Array(nC).fill(null), used = new Array(nS).fill(0), pinned = new Set(), fromSheet = new Set();
+    const yours = new Set((pins || []).map(([c]) => c));
+    const fixed = (pins || []).map(([c, n]) => [c, n, false]).concat(grid.keep ? grid.clubs.filter((c) => c.assigned && !yours.has(c.id)).map((c) => [c.id, c.assigned, true]) : []);
+    for (const [clubId, name, sheet] of fixed) {
       const c = grid.clubs.findIndex((x) => x.id === clubId), p = grid.speakers.findIndex((s) => s.name === name);
       if (c < 0 || p < 0) continue;
-      chosen[c] = p; used[p]++; pinned.add(c);
-      if (used[p] > grid.speakers[p].cap) notes.push(`${name} is now booked for ${used[p]} events, more than the ${grid.speakers[p].cap} they offered.`);
+      chosen[c] = p; used[p]++; (sheet ? fromSheet : pinned).add(c);
+      if (used[p] === grid.speakers[p].cap + 1) notes.push(`${name} is booked for more events than the ${plural(grid.speakers[p].cap, "event")} ${grid.speakers[p].responded ? "they offered" : "allowed for people who skipped the survey"}.`);
     }
-    const open = [...Array(nC).keys()].filter((c) => !pinned.has(c));
+    const open = [...Array(nC).keys()].filter((c) => !pinned.has(c) && !fromSheet.has(c));
     const cap = grid.speakers.map((s, p) => Math.max(0, s.cap - used[p]));
     const picks = solve(open.length, cap, (i, p) => { const pr = grid.at(open[i], p); return pr.allowed ? mode.worth(pr, w) : null; }, (p, k) => mode.seat(k, w), used);
     picks.forEach((p, i) => { if (p !== null) chosen[open[i]] = p; });
-    return { chosen, pinned };
+    return { chosen, pinned, fromSheet };
   }
 
   function suggestMonths(grid, chosen) {
@@ -523,25 +553,28 @@
   }
 
   function runPlans(data, levels, opts, modes, pins) {
-    opts = Object.assign({ unanswered_cap: 1 }, opts || {});
+    opts = Object.assign({ unanswered_cap: 1, keep_sheet: true }, opts || {});
     const w = weightsFrom(levels);
-    const grid = buildGrid(data, w, opts);
+    const manual = opts.keep_sheet ? data.clubs.filter((c) => c.manual) : [];
+    const grid = buildGrid(data, data.clubs.filter((c) => !manual.includes(c)), w, opts);
+    grid.keep = opts.keep_sheet;
     const plans = {};
     for (const key of modes || PLAN_ORDER) {
       const notes = [];
-      const { chosen, pinned } = choose(key, grid, pins, notes);
+      const { chosen, pinned, fromSheet } = choose(key, grid, pins, notes);
       const months = suggestMonths(grid, chosen);
       const events = new Array(grid.speakers.length).fill(0);
       chosen.forEach((p) => { if (p !== null) events[p]++; });
       const matches = [], unmatched = [];
       chosen.forEach((p, c) => {
         if (p === null) unmatched.push(explainUnmatched(c, grid, events));
-        else matches.push({ pair: grid.at(c, p), suggested_month: months[c], pinned: pinned.has(c) });
+        else matches.push({ pair: grid.at(c, p), suggested_month: months[c], pinned: pinned.has(c), from_sheet: fromSheet.has(c) });
       });
       for (const m of matches) m.speaker_events = events[grid.speakers.indexOf(m.pair.speaker)];
       const used = events.filter((n) => n > 0).length;
       const summary = {
         clubs_total: grid.clubs.length, clubs_matched: matches.length, clubs_unmatched: unmatched.length,
+        from_sheet: fromSheet.size, by_matcher: matches.length - fromSheet.size - pinned.size, manual: manual.length,
         ask_first: new Set(matches.filter((m) => !m.pair.speaker.responded).map((m) => m.pair.speaker.name)).size,
         notes_followed: matches.filter((m) => m.pair.noted).length,
         notes_total: grid.clubs.filter((c) => c.note_names.length).length,
@@ -553,12 +586,12 @@
         top_clubs_senior: matches.filter((m) => (m.pair.club.award || (m.pair.club.fb ?? 0) >= 350) && m.pair.speaker.rank >= 2).length,
         top_clubs_total: grid.clubs.filter((c) => c.award || (c.fb ?? 0) >= 350).length,
       };
-      plans[key] = { key, label: MODES[key].label, description: MODES[key].blurb, matches, unmatched, events, summary, pin_notes: notes };
+      plans[key] = { key, label: MODES[key].label, description: MODES[key].blurb, matches, unmatched, events, summary, pin_notes: notes, manual };
     }
     return { grid, plans };
   }
 
-  const api = { RANK_LABEL, MONTHS, MODES, PLAN_ORDER, LEVEL_NAMES, DEFAULT_LEVELS, WEIGHTS, loadWorkbook, runPlans, reasons, monthsText, samePerson, mentions, parseMonths, weightsFrom };
+  const api = { parseRank, RANK_LABEL, MONTHS, MODES, PLAN_ORDER, LEVEL_NAMES, DEFAULT_LEVELS, WEIGHTS, loadWorkbook, runPlans, reasons, monthsText, samePerson, mentions, parseMonths, weightsFrom };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.UND = api;
 })(typeof self !== "undefined" ? self : this);
