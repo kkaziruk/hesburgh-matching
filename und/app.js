@@ -31,7 +31,7 @@
       ["awards", "Award-winning clubs first", "Outstanding Club and Lennon award winners get first pick.",
         "Clubs whose Assignment Notes mention an award (for example “2025 OC” for Outstanding Club, “Lennon” or “Current Lennon”) get priority and are steered toward higher-ranked speakers, as the Alumni Association does by hand. Off ignores awards."],
       ["top", "Higher-ranked speakers for top clubs", "Presidents, deans, VPs and senior leaders go to award winners and high FB Scores.",
-        "Each speaker gets a rank from their title: top leaders (president, provost, dean, vice president, head coach), senior leaders (associate VPs, executive and senior directors, professors), directors, and others. Higher values send the top ranks to award winners and the clubs with the highest FB Scores."],
+        "Each speaker gets a rank from a Rank column on the Speaker Data or # of Events tab (1 is highest), or else from their title: top leaders (president, provost, dean, vice president, head coach), senior leaders (associate VPs, executive and senior directors, professors), directors, and others. Higher values send the top ranks to award winners and the clubs with the highest FB Scores."],
       ["size", "Bigger clubs first", "Larger clubs (AA, A, B) get first pick of speakers.",
         "Clubs are sized AA (largest) down to F. Turning this up means a large club is more likely to get the stronger fit when speakers are scarce."],
     ]],
@@ -48,8 +48,6 @@
         "If a club plans to combine its event with a Club Mass, speakers who are priests get a boost for that club."],
       ["months", "Easy to schedule", "Favour pairs who share many free months.",
         "Speaker and club must always share at least one month. Higher values prefer pairs with more months in common, so the date is easier to set."],
-      ["staff_pick", "Keep names already on the sheet", "Favour any speaker already typed in this year's assignment column.",
-        "Off by default, so the tool gives an independent second opinion. Turn it up if your team has started filling in the assignment column."],
     ]],
     ["Fairness to speakers", [
       ["spread", "Share events across speakers", "Avoid giving one person several events while others have none.",
@@ -66,7 +64,7 @@
     "Speakers' wishes first": { travel: "Max", size_pref: "High", hometown: "High" },
     "Share the speakers": { spread: "Max" },
     "Only signed-up speakers first": { answered: "Max" },
-    "Keep our names": { staff_pick: "Max", notes: "Max" },
+    "Follow our notes": { notes: "Max" },
   };
   const presetLevels = (n) => Object.assign({}, STANDARD, PRESETS[n] || {});
   const matchingPreset = (lv) => Object.keys(PRESETS).find((n) => Object.entries(presetLevels(n)).every(([k, v]) => lv[k] === v)) || null;
@@ -90,8 +88,8 @@
   const saved = store.get("opts", {});
   const state = {
     sheets: null, fileNames: [], usingSample: false,
-    opts: { plan: PLAN_ORDER.includes(saved.plan) ? saved.plan : "recommended", levels: Object.assign({}, STANDARD, saved.levels || {}), unanswered_cap: [0, 1, 2].includes(saved.unanswered_cap) ? saved.unanswered_cap : 1 },
-    pins: [], step: "home", view: "clubs", q: "", sel: null, selSp: null, result: null, uploadMsg: null,
+    opts: { plan: PLAN_ORDER.includes(saved.plan) ? saved.plan : "recommended", levels: Object.assign({}, STANDARD, saved.levels || {}), unanswered_cap: [0, 1, 2].includes(saved.unanswered_cap) ? saved.unanswered_cap : 1, keep_sheet: saved.keep_sheet !== false },
+    ranks: store.get("ranks", {}), pins: [], step: "home", view: "clubs", q: "", sel: null, selSp: null, result: null, uploadMsg: null,
     planView: "cards", issueView: "all", resTab: "month", example: null,
   };
   const changedLevels = () => Object.entries(state.opts.levels).filter(([k, v]) => v !== STANDARD[k]);
@@ -104,11 +102,14 @@
 
   const R = () => state.result;
   const ready = () => !!(R() && R().plan);
-  const run = (data, modes, pins, levels) => UND.runPlans(data, levels || state.opts.levels, { unanswered_cap: state.opts.unanswered_cap }, modes, pins);
+  const run = (data, modes, pins, levels) => UND.runPlans(data, levels || state.opts.levels, { unanswered_cap: state.opts.unanswered_cap, keep_sheet: state.opts.keep_sheet, rank_overrides: state.ranks }, modes, pins);
+  const KEEP_SHEET = [[true, "Keep them and match only the blank clubs"], [false, "Ignore them and match every club"]];
+  const RANKS = [[3, "Top leader"], [2, "Senior leader"], [1, "Director"], [0, "Other"]];
+  const RANK_FROM = { sheet: "from the Rank column", title: "from their title", you: "set by you" };
 
   // ======================================================== engine glue
   function rerun() {
-    store.set("opts", state.opts);
+    store.set("opts", state.opts); store.set("ranks", state.ranks);
     state.result = null;
     if (state.sheets) {
       try {
@@ -290,7 +291,7 @@
     else if (r && r.blocking && r.blocking.length) banner = `<div class="banner err">${r.blocking.map((i) => esc(i.message)).join(" ")}</div>`;
     else if (ready()) {
       const d = r.data;
-      banner = `<div class="banner"><span>Read ${plural(d.clubs.length, "club")} asking for a ${d.year} event and ${plural(d.speakers.length, "speaker")} (${d.speakers.filter((s) => s.responded).length} filled in the survey). Next, choose a plan.</span><button class="btn primary small" type="button" data-go="plan">Choose a plan →</button></div>`;
+      banner = `<div class="banner"><span>Read ${plural(d.clubs.length, "club")} asking for a ${d.year} event and ${plural(d.speakers.length, "speaker")} (${d.speakers.filter((s) => s.responded).length} filled in the survey).${keptText(d)} Next, choose a plan.</span><button class="btn primary small" type="button" data-go="plan">Choose a plan →</button></div>`;
     }
     const body = `${banner}
       <div class="upload">
@@ -319,6 +320,12 @@
       "Drop in the UND Celebrations workbook as it is.",
       ["home", "Home"], ["plan", "Next: Choose a plan", !ready()]);
   }
+  function keptText(d) {
+    const kept = d.clubs.filter((c) => c.assigned).length, manual = d.clubs.filter((c) => c.manual).length;
+    if (!kept && !manual) return "";
+    if (!state.opts.keep_sheet) return ` ${plural(kept + manual, "club")} already have something in the assignment column; Settings say to match every club anyway.`;
+    return ` ${[kept && `${plural(kept, "club")} already ${kept === 1 ? "has" : "have"} a speaker and will be kept`, manual && `${plural(manual, "club")} ${manual === 1 ? "is" : "are"} left for staff`].filter(Boolean).join("; ")}.`;
+  }
   let sampleYearCache;
   const sampleYear = () => (sampleYearCache ??= SAMPLE ? String(UND.loadWorkbook(SAMPLE).year) : "");
 
@@ -346,6 +353,7 @@
     const s = R().plan.summary;
     const stats = `<div class="stats">
       <div class="card stat"><span>Clubs with a speaker</span><b>${s.clubs_matched} <small>of ${s.clubs_total}</small></b></div>
+      ${s.from_sheet || s.manual ? `<div class="card stat"><span>Already on the sheet</span><b>${s.from_sheet}</b>${s.manual ? `<button class="link" type="button" data-go="fix">${plural(s.manual, "club")} left for staff →</button>` : ""}</div>` : ""}
       <div class="card stat"><span>Speakers who skipped the survey</span><b>${s.ask_first}</b>${s.ask_first ? `<button class="link" type="button" data-view="speakers">See who →</button>` : ""}</div>
       <div class="card stat"><span>Clubs that need your help</span><b>${s.clubs_unmatched}</b>${s.clubs_unmatched ? `<button class="link" type="button" data-go="fix">See what to do →</button>` : ""}</div>
     </div>`;
@@ -362,7 +370,7 @@
     const list = rows.map((m) => `<tr class="row" data-sel="${esc(m.pair.club.id)}" aria-selected="${m.pair.club.id === state.sel}" tabindex="0">
         <td><div class="who">${esc(m.pair.club.name)}</div><div class="sub">${esc(m.pair.club.region)}${m.pair.club.size ? ` · size ${esc(m.pair.club.size)}` : ""}</div></td>
         <td><div class="who">${esc(m.pair.speaker.name)}</div><div class="sub">${m.suggested_month ? `${esc(m.suggested_month)} suggested` : ""}</div></td>
-        <td style="text-align:right">${m.pinned ? `<span class="tag gold">Your pick</span>` : m.pair.noted ? `<span class="tag good">Team note</span>` : m.pair.club.award ? `<span class="tag gold">${esc(m.pair.club.award.replace(/^\d+ /, ""))}</span>` : !m.pair.speaker.responded ? `<span class="tag warn">No survey</span>` : ""}</td></tr>`).join("");
+        <td style="text-align:right">${m.pinned ? `<span class="tag gold">Your pick</span>` : m.from_sheet ? `<span class="tag plain">On sheet</span>` : m.pair.noted ? `<span class="tag good">Team note</span>` : m.pair.club.award ? `<span class="tag gold">${esc(m.pair.club.award.replace(/^\d+ /, ""))}</span>` : !m.pair.speaker.responded ? `<span class="tag warn">No survey</span>` : ""}</td></tr>`).join("");
     return `<div class="review">
       <div class="card listcard"><div class="tools"><input class="search" id="q" type="search" placeholder="Find a club or speaker" value="${esc(state.q)}" aria-label="Find a club or speaker">${viewToggle()}</div>
         <div class="scroll"><table class="list"><thead><tr><th>Club</th><th>Suggested speaker</th><th></th></tr></thead>
@@ -387,7 +395,7 @@
         <div class="cal-key"><span><i class="both pick"></i>Suggested</span><span><i class="both"></i>Both free</span><span><i class="club"></i>Only the club is free</span><span><i></i>Club not free</span></div></div>
       ${club.history.length ? `<div class="sec"><h3>Past speakers (never repeated)</h3><div class="chips">${club.history.map((h) => `<span><b>${h.year}</b>${esc(h.text)}</span>`).join("")}</div></div>` : ""}
       ${facts.length ? `<div class="sec"><h3>From the sheet</h3><dl class="facts2">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl></div>` : ""}
-      <label class="keep"><input type="checkbox" id="keep" data-club="${esc(club.id)}" data-sp="${esc(sp.name)}" ${m.pinned ? "checked" : ""}> Keep ${esc(lastName(sp.name))} for ${esc(club.name)}, even if I change settings</label>
+      ${m.from_sheet ? `<p class="small muted">Typed in the assignment column, so it is kept. Choosing someone below replaces it.</p>` : `<label class="keep"><input type="checkbox" id="keep" data-club="${esc(club.id)}" data-sp="${esc(sp.name)}" ${m.pinned ? "checked" : ""}> Keep ${esc(lastName(sp.name))} for ${esc(club.name)}, even if I change settings</label>`}
       <div class="sec"><h3>Other speakers who could do this</h3>
         ${alts.length ? `<div class="options">${alts.map((a) => `<div class="option">
             <div><div class="nm">${esc(a.speaker.name)}</div><div class="sub">${esc(titleOf(a.speaker))} · free ${monthsText(a.shared_months)}${a.travel_fit > 0 ? " · asked to visit" : ""}</div>
@@ -400,7 +408,7 @@
   }
   function scoreMath(pair) {
     const n = (x) => Number(x.toFixed(1)), P = pair.points;
-    const rows = [["Any speaker who fits", P.base], ["Months in common", P.months], ["Travel wish", P.travel], ["Hometown tie", P.hometown], ["Club size they prefer", P.size_pref], ["Priest for a Mass event", P.mass], ["Named in your team's notes", P.notes], ["Higher-ranked speaker for a top club", P.top], ["Already on the sheet", P.staff_pick], ["Didn't sign up", P.answered]].filter(([, v]) => v);
+    const rows = [["Any speaker who fits", P.base], ["Months in common", P.months], ["Travel wish", P.travel], ["Hometown tie", P.hometown], ["Club size they prefer", P.size_pref], ["Priest for a Mass event", P.mass], ["Named in your team's notes", P.notes], ["Higher-ranked speaker for a top club", P.top], ["Didn't sign up", P.answered]].filter(([, v]) => v);
     return `<table class="math">${rows.map(([k, v]) => `<tr><td>${k}</td><td>${n(v)}</td></tr>`).join("")}
       <tr><td>Times club priority (size ${esc(pair.club.size || "unknown")}, FB ${pair.club.fb ?? "unknown"}${pair.club.award ? ", " + esc(pair.club.award) : ""})</td><td>× ${pair.priority.toFixed(2)}</td></tr>
       <tr class="total"><td>Match score</td><td>${pair.score.toFixed(1)}</td></tr></table>
@@ -430,10 +438,12 @@
     if (x) {
       const s = x.s, grid = R().grid;
       const others = grid.clubs.map((club, c) => grid.at(c, x.p)).filter((pr) => pr.allowed && !x.booked.some((m) => m.pair === pr)).sort((a, b) => b.score - a.score).slice(0, 5);
-      const facts = [["Rank used for matching", UND.RANK_LABEL[s.rank] || "Not a senior title"], ["Free", s.open_months ? "Didn't say" : monthsText(s.months)], ["Club size wish", s.size_pref ? `A ${s.size_pref} club` : "No preference"], ["Hometown", s.hometown], ["Department", s.department], ["Survey answer", s.events_raw]].filter(([, v]) => v);
+      const facts = [["Free", s.open_months ? "Didn't say" : monthsText(s.months)], ["Club size wish", s.size_pref ? `A ${s.size_pref} club` : "No preference"], ["Hometown", s.hometown], ["Department", s.department], ["Survey answer", s.events_raw]].filter(([, v]) => v);
       detail = `<div class="card-b detail">
         <div><div class="lead">${esc(titleOf(s))}</div><h2>${esc(s.name)}</h2><div class="sub">${s.responded ? `Offered ${plural(s.events ?? s.cap, "event")}` : "Didn't fill in the survey: ask before booking"}</div></div>
         <div class="sec"><h3>Booked with</h3>${x.booked.length ? `<ul class="reasons">${x.booked.map((m) => `<li><span class="ic">✓</span><span><b>${esc(m.pair.club.name)}</b>${m.suggested_month ? ` · ${esc(m.suggested_month)}` : ""}<br><span class="sub">${esc(m.pair.club.region)}${m.pair.club.size ? ` · size ${esc(m.pair.club.size)}` : ""}</span></span></li>`).join("")}</ul>` : `<p class="muted">${x.status === "Left out" ? "Settings leave out people who didn't fill in the survey." : x.status === "No club fits" ? "No requesting club is free in their months that hasn't had them before." : "Not booked. Other speakers were a closer fit."}</p>`}</div>
+        <div class="sec"><h3>Rank</h3><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><select id="sp-rank" data-name="${esc(s.name)}" aria-label="Rank">${RANKS.map(([v, l]) => `<option value="${v}" ${(s.rank || 0) === v ? "selected" : ""}>${l}</option>`).join("")}</select>
+          <span class="small muted">${RANK_FROM[s.rank_source] || ""}${s.rank_source === "you" ? ` · <button class="link small" type="button" id="sp-rank-reset">Undo</button>` : ""}</span></div></div>
         <div class="sec"><h3>About them</h3><dl class="facts2">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl></div>
         ${s.places ? `<div class="sec"><h3>Where they'd like to go</h3><p class="quote">${esc(s.places)}</p></div>` : ""}
         ${s.fun ? `<div class="sec"><h3>Fun facts for the club</h3><p class="quote">${esc(s.fun)}</p></div>` : ""}
@@ -477,9 +487,12 @@
             return `<div class="option"><div><div class="nm">${esc(n)}</div><div class="sub">${esc(note)}</div></div>${ok ? `<button class="btn small" type="button" data-pin="${esc(u.club.id)}" data-sp="${esc(n)}">Book this speaker</button>` : `<span class="tag plain">Not a full fit</span>`}</div>`;
           }).join("")}</div>` : ""}</details>`).join("")}</div>`;
     }).join("");
+    const manual = plan.manual.length ? `<div class="card"><div class="card-h"><h2>Left for staff</h2><span class="tag plain">${plural(plan.manual.length, "club")}</span></div>
+      <div class="card-b"><table class="list issues"><tbody>${plan.manual.map((c) => `<tr><td><b>${esc(c.name)}</b><div class="sub">${esc(c.region)}</div></td><td>${esc(c.staff_pick)}</td></tr>`).join("")}</tbody></table>
+      <p class="small muted" style="margin-top:8px">These have something other than a listed speaker in the assignment column, so the matcher skips them.</p></div></div>` : "";
     const pinNotes = plan.pin_notes.length ? `<div class="banner err">${plan.pin_notes.map(esc).join(" ")}</div>` : "";
     const n = plan.unmatched.length;
-    const body = n ? `${pinNotes}<div class="fixes">${blocks}${issuesCard(data)}</div>` : `${pinNotes}<div class="banner">Every club that asked has a speaker. There's nothing to fix.</div>${issuesCard(data)}`;
+    const body = n ? `${pinNotes}<div class="fixes">${blocks}${manual}${issuesCard(data)}</div>` : `${pinNotes}<div class="banner">Every club the matcher handles has a speaker. There's nothing to fix.</div>${manual}${issuesCard(data)}`;
     return frame("Step 4: Help the clubs that don't have a speaker yet", body,
       n ? `${plural(n, "club")} couldn't be matched. They're grouped by reason below, with what to do for each.` : "Every club has a suggested speaker. Below are a few things worth checking in the workbook.",
       ["review", "Back"], ["results", "Next: Final plan"]);
@@ -488,6 +501,7 @@
   // ======================================================== step 5
   function prioSelect(k, label, lv) { return `<select data-level="${k}" aria-label="${esc(label)}">${LEVELS.map((l) => `<option ${lv[k] === l ? "selected" : ""}>${l}</option>`).join("")}</select>`; }
   const unansweredSelect = (id) => `<select id="${id}" class="wide-select">${UNANSWERED.map(([v, l]) => `<option value="${v}" ${state.opts.unanswered_cap === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
+  const keepSelect = (id, v) => `<select id="${id}" class="wide-select">${KEEP_SHEET.map(([k, l]) => `<option value="${k}" ${v === k ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
   function tweakPanel() {
     const lv = state.opts.levels, preset = matchingPreset(lv);
     return `<div class="card tweak"><div class="card-h"><h2>Fine-tune</h2>${changedLevels().length ? `<button class="link small" type="button" id="t-reset">Back to standard</button>` : `<span class="tag good">Standard</span>`}</div>
@@ -496,6 +510,7 @@
         <label class="colpick"><span>Plan</span><select id="t-plan">${PLAN_ORDER.map((k) => `<option value="${k}" ${state.opts.plan === k ? "selected" : ""}>${esc(UND.MODES[k].label)}</option>`).join("")}</select></label>
         <label class="colpick"><span>Quick setting</span><select id="t-preset"><option value="" ${preset ? "" : "selected"}>Custom</option>${Object.keys(PRESETS).map((n) => `<option ${preset === n ? "selected" : ""}>${n}</option>`).join("")}</select></label>
         <label class="colpick"><span>Speakers who skipped the survey</span>${unansweredSelect("t-unans")}</label>
+        <label class="colpick"><span>Names already on the sheet</span>${keepSelect("t-keep", state.opts.keep_sheet)}</label>
         ${PRIORITIES.map(([title, items]) => `<details class="tgroup"><summary>${title}</summary>${items.map(([k, label, summary, explain]) => `<div class="prio">
           <div class="prio-h"><span><b>${esc(label)}</b><span class="sub">${esc(summary)}</span></span>${prioSelect(k, label, lv)}</div>
           <details class="what"><summary>What does this do?</summary><p>${esc(explain)}</p></details></div>`).join("")}</details>`).join("")}
@@ -549,13 +564,15 @@
   // Settings in three short sections, one on screen at a time.
   const SET_TABS = [["clubs", "Clubs"], ["match", "Good matches"], ["speakers", "Speakers"]];
   function openSettings() {
-    const pending = { levels: Object.assign({}, state.opts.levels), cap: state.opts.unanswered_cap, tab: state.setTab || "clubs" };
+    const pending = { levels: Object.assign({}, state.opts.levels), cap: state.opts.unanswered_cap, keep: state.opts.keep_sheet, tab: state.setTab || "clubs" };
     const group = (i) => { const [title, items] = PRIORITIES[i]; return `<div class="q"><b>${title}</b><div class="prios">${items.map(([k, label, summary, explain]) => `<div class="prio">
         <div class="prio-h"><span><b>${esc(label)}</b><span class="sub">${esc(summary)}</span></span>${prioSelect(k, label, pending.levels)}</div>
         <details class="what"><summary>What does this do?</summary><p>${esc(explain)}</p></details></div>`).join("")}</div></div>`; };
     const body = () => ({
       clubs: `<div class="q"><b>Quick setting</b><select id="m-preset" class="wide-select"><option value="">Custom</option>${Object.keys(PRESETS).map((n) => `<option ${matchingPreset(pending.levels) === n ? "selected" : ""}>${n}</option>`).join("")}</select>
-        <span class="small muted">Sets everything at once. Standard suits most years.</span></div>${group(0)}`,
+        <span class="small muted">Sets everything at once. Standard suits most years.</span></div>
+        <div class="q"><b>Names already on the sheet</b>${keepSelect("m-keep", pending.keep)}
+        <span class="small muted">A listed speaker typed in the assignment column is kept and counts toward their events. Anything else, such as “Manual”, leaves that club for staff.</span></div>${group(0)}`,
       match: group(1),
       speakers: `<div class="q"><b>Speakers who skipped the survey</b><select id="m-unans" class="wide-select">${UNANSWERED.map(([v, l]) => `<option value="${v}" ${pending.cap === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>
         <span class="small muted">Some people never fill in the form but still speak every year. They're only used when a club would otherwise go without, and they're marked “No survey”.</span></div>${group(2)}`,
@@ -569,6 +586,7 @@
     const bind = () => {
       const pr = $("#m-preset", m); if (pr) pr.onchange = (e) => { if (e.target.value) { pending.levels = presetLevels(e.target.value); $("#set-body", m).innerHTML = body(); bind(); } };
       const un = $("#m-unans", m); if (un) un.onchange = (e) => { pending.cap = +e.target.value; };
+      const kp = $("#m-keep", m); if (kp) kp.onchange = (e) => { pending.keep = e.target.value === "true"; };
       $$("select[data-level]", m).forEach((x) => x.onchange = () => { pending.levels[x.dataset.level] = x.value; const p = $("#m-preset", m); if (p) p.value = matchingPreset(pending.levels) || ""; });
     };
     $$("[data-settab]", m).forEach((b) => b.onclick = () => {
@@ -577,13 +595,13 @@
       $("#set-body", m).innerHTML = body(); bind();
     });
     bind();
-    $("#reset", m).onclick = () => { pending.levels = Object.assign({}, STANDARD); pending.cap = 1; $("#set-body", m).innerHTML = body(); bind(); };
-    $("#m-save", m).onclick = () => saveSettings(pending.levels, pending.cap);
+    $("#reset", m).onclick = () => { pending.levels = Object.assign({}, STANDARD); pending.cap = 1; pending.keep = true; $("#set-body", m).innerHTML = body(); bind(); };
+    $("#m-save", m).onclick = () => saveSettings(pending.levels, pending.cap, pending.keep);
     $("#m-load", m).onclick = () => { closeModal(); $("#settings-input").click(); };
-    $("#apply", m).onclick = () => { state.opts.levels = pending.levels; state.opts.unanswered_cap = pending.cap; closeModal(); rerun(); toast(ready() ? "Settings applied. Matches updated." : "Settings saved"); };
+    $("#apply", m).onclick = () => { state.opts.levels = pending.levels; state.opts.unanswered_cap = pending.cap; state.opts.keep_sheet = pending.keep; closeModal(); rerun(); toast(ready() ? "Settings applied. Matches updated." : "Settings saved"); };
   }
-  function saveSettings(levels, cap) {
-    const doc = { tool: "UND Celebrations Matcher", plan: state.opts.plan, preset: matchingPreset(levels) || "Custom", levels, unanswered_cap: cap };
+  function saveSettings(levels, cap, keep) {
+    const doc = { tool: "UND Celebrations Matcher", plan: state.opts.plan, preset: matchingPreset(levels) || "Custom", levels, unanswered_cap: cap, keep_sheet: keep, ranks: state.ranks };
     save("und_celebrations_settings.json", new Blob([JSON.stringify(doc, null, 2)], { type: "application/json" }));
   }
   async function loadSettings(file) {
@@ -593,6 +611,8 @@
       state.opts.levels = Object.assign({}, STANDARD, Object.fromEntries(Object.entries(doc.levels).filter(([k, v]) => PRIORITY[k] && LEVELS.includes(v))));
       if (PLAN_ORDER.includes(doc.plan)) state.opts.plan = doc.plan;
       if ([0, 1, 2].includes(doc.unanswered_cap)) state.opts.unanswered_cap = doc.unanswered_cap;
+      if (typeof doc.keep_sheet === "boolean") state.opts.keep_sheet = doc.keep_sheet;
+      if (doc.ranks && typeof doc.ranks === "object") state.ranks = Object.fromEntries(Object.entries(doc.ranks).filter(([, v]) => [0, 1, 2, 3].includes(v)));
       rerun(); toast(`Loaded settings from ${file.name}`);
     } catch (e) { toast("That file isn't a settings file saved from this page."); }
   }
@@ -622,7 +642,8 @@
           <li><b>What does “No survey” mean?</b> That speaker didn't fill in this year's survey. Check with them before sending the assignment email.</li>
           <li><b>Can I change a match?</b> Yes. In Step 3, click the club and pick from “Other speakers who could do this.” Everything else adjusts.</li>
           <li><b>What counts as an award?</b> “OC” (Outstanding Club), “Lennon” or “Current Lennon” in the Assignment Notes, for example “2025 OC”.</li>
-          <li><b>How is a speaker's rank set?</b> From their title: presidents, provosts, deans, vice presidents and head coaches first, then associate VPs, executive and senior directors and professors. Use “Choose instead” in Step 3 for anyone the titles miss.</li>
+          <li><b>How is a speaker's rank set?</b> Add a “Rank” column to the Speaker Data or # of Events tab: 1 for top leaders, 2 for senior leaders, 3 for directors, 4 for others (or type Top, Senior, Director, Other). Without one, the rank comes from the title. You can also change anyone's rank in Step 3 under “By speaker”.</li>
+          <li><b>What if some clubs are already assigned?</b> Anything typed in this year's assignment column is kept. A listed speaker stays booked and counts toward their events, and the matcher fills only the blank clubs. Anything else, such as “Manual”, leaves that club for staff. To re-match every club, change “Names already on the sheet” in Settings.</li>
           <li><b>How are notes read?</b> Speaker names in the Assignment Notes column (like “Assign Karen Putt”) count as your team's wish. Notes about a later year are skipped.</li>
           <li><b>Are my files uploaded anywhere?</b> No. Everything happens in this browser window.</li></ul></div>
       </div>
@@ -646,10 +667,13 @@
     const tp = $("#t-plan", s); if (tp) tp.onchange = () => { state.opts.plan = tp.value; rerun(); };
     const tr = $("#t-preset", s); if (tr) tr.onchange = () => { if (tr.value) { state.opts.levels = presetLevels(tr.value); rerun(); } };
     const tu = $("#t-unans", s); if (tu) tu.onchange = () => { state.opts.unanswered_cap = +tu.value; rerun(); };
+    const tk = $("#t-keep", s); if (tk) tk.onchange = () => { state.opts.keep_sheet = tk.value === "true"; rerun(); };
+    const rk = $("#sp-rank", s); if (rk) rk.onchange = () => { state.ranks = Object.assign({}, state.ranks, { [rk.dataset.name]: +rk.value }); rerun(); toast(`${rk.dataset.name} is now ranked ${RANKS.find(([v]) => v === +rk.value)[1]}`); };
+    const rr = $("#sp-rank-reset", s); if (rr) rr.onclick = () => { const r2 = Object.assign({}, state.ranks); delete r2[state.selSp]; state.ranks = r2; rerun(); };
     if (state.step === "results") {
       $$("select[data-level]", s).forEach((x) => x.onchange = () => { state.opts.levels = Object.assign({}, state.opts.levels, { [x.dataset.level]: x.value }); const open = $$("details.tgroup", s).map((d) => d.open); rerun(); $$("details.tgroup").forEach((d, i) => { d.open = open[i]; }); });
       const rs = $("#t-reset", s); if (rs) rs.onclick = () => { state.opts.levels = Object.assign({}, STANDARD); rerun(); toast("Back to standard settings"); };
-      $("#save-settings", s).onclick = () => saveSettings(state.opts.levels, state.opts.unanswered_cap);
+      $("#save-settings", s).onclick = () => saveSettings(state.opts.levels, state.opts.unanswered_cap, state.opts.keep_sheet);
       $("#load-settings", s).onclick = () => $("#settings-input").click();
       checkDownloads();
     }
@@ -731,9 +755,9 @@
       const alts = r.grid.forClub(c).filter((p) => p.allowed && p.speaker !== pair.speaker).sort((a, b) => b.score - a.score).slice(0, 3);
       const row = {
         "Club": pair.club.name, "Region": pair.club.region, "Size": pair.club.size, "FB Score": pair.club.fb ?? "", "Award": pair.club.award,
-        "Speaker": pair.speaker.name, "Title": pair.speaker.title, "Speaker rank": UND.RANK_LABEL[pair.speaker.rank], "Suggested month": m.suggested_month || "", "Months that work": pair.shared_months.length === 12 ? "Any" : pair.shared_months.join(", "),
+        "Speaker": pair.speaker.name, "Title": pair.speaker.title, "Speaker rank": UND.RANK_LABEL[pair.speaker.rank] || "Other", "Suggested month": m.suggested_month || "", "Months that work": pair.shared_months.length === 12 ? "Any" : pair.shared_months.join(", "),
         "Skipped survey": pair.speaker.responded ? "" : "Yes", "Team note": pair.noted ? "Followed" : pair.club.notes ? "Not used" : "",
-        "Why": UND.reasons(pair).map((x) => x[1]).join(". "), "Chosen by you": m.pinned ? "Yes" : "",
+        "Why": UND.reasons(pair).map((x) => x[1]).join(". "), "Source": m.pinned ? "You" : m.from_sheet ? "On the sheet" : "Matcher",
         "Speaker's events": `${m.speaker_events} of ${pair.speaker.cap}`, "Combine with": pair.club.combine, "Match score": Number(pair.score.toFixed(1)),
       };
       alts.forEach((a, i) => { row[`Backup ${i + 1}`] = `${a.speaker.name}${hasRoom(a.speaker) ? "" : " (booked)"}`; });
@@ -746,14 +770,15 @@
     const r = R(), sheet = state.sheets[r.data.sheets.clubs], h = sheet[0];
     const ci = Math.max(0, h.findIndex((x) => /^club( name)?$/i.test(String(x).trim())));
     const by = new Map(r.plan.matches.map((m) => [m.pair.club.name, m]));
+    const left = new Map(r.plan.manual.map((c) => [c.name, c.staff_pick]));
     return sheet.slice(1).filter((row) => String(row[ci] || "").trim()).map((row) => {
-      const m = by.get(String(row[ci]).trim().replace(/\s+/g, " "));
-      return { "Club": row[ci], [`${r.data.year} Speaker Assignment`]: m ? m.pair.speaker.name : "", "Suggested month": m ? m.suggested_month : "", "Skipped survey": m && !m.pair.speaker.responded ? "Yes" : "" };
+      const name = String(row[ci]).trim().replace(/\s+/g, " "), m = by.get(name);
+      return { "Club": row[ci], [`${r.data.year} Speaker Assignment`]: m ? m.pair.speaker.name : left.get(name) || "", "Suggested month": m ? m.suggested_month : "", "Skipped survey": m && !m.pair.speaker.responded ? "Yes" : "", "Source": m ? (m.pinned ? "You" : m.from_sheet ? "On the sheet" : "Matcher") : left.has(name) ? "Left for staff" : "" };
     });
   }
   function speakerSheetRows() {
     return speakerRows().sort((a, b) => (a.s.name < b.s.name ? -1 : 1)).map((x) => {
-      const row = { "Speaker": x.s.name, "Title": x.s.title, "Filled in survey": x.s.responded ? "Yes" : "No", "# of Events offered": x.s.responded ? x.s.events ?? "" : "", "Events booked": x.n };
+      const row = { "Speaker": x.s.name, "Title": x.s.title, "Rank": UND.RANK_LABEL[x.s.rank] || "Other", "Filled in survey": x.s.responded ? "Yes" : "No", "# of Events offered": x.s.responded ? x.s.events ?? "" : "", "Events booked": x.n };
       for (let i = 0; i < 4; i++) { const m = x.booked[i]; row[`Event ${i + 1}`] = m ? `${m.pair.club.name}${m.suggested_month ? ` (${m.suggested_month})` : ""}` : ""; }
       row["Free months"] = x.s.open_months ? "Not given" : x.s.months.join(", "); row["Travel wishes"] = x.s.places;
       return row;
@@ -819,9 +844,11 @@
       for (const [k, v] of pairs) { sum.getCell(r, 1).value = k; sum.getCell(r, 1).font = { bold: true }; sum.getCell(r, 2).value = v; sum.getCell(r, 2).alignment = { wrapText: true }; r++; }
       r++;
     };
-    block("Results", MEASURES.map(([k, label]) => [label, s[k]]).concat([["Clubs that need attention", s.clubs_unmatched], ["Repeat speakers", s.repeats]]));
+    block("Results", MEASURES.map(([k, label]) => [label, s[k]]).concat([["Already on the sheet", s.from_sheet], ["Left for staff", s.manual], ["Clubs that need attention", s.clubs_unmatched], ["Repeat speakers", s.repeats]]));
     block("Settings", [["Plan", `${plan.label}: ${plan.description}`], ["Quick setting", matchingPreset(state.opts.levels) || "Custom"],
       ["Speakers who didn't fill in the survey", UNANSWERED.find(([v]) => v === state.opts.unanswered_cap)[1]],
+      ["Names already on the sheet", KEEP_SHEET.find(([v]) => v === state.opts.keep_sheet)[1]],
+      ["Ranks you changed", Object.entries(state.ranks).map(([n, v]) => `${n}: ${RANKS.find(([k]) => k === v)[1]}`).join("; ") || "None"],
       ...Object.entries(PRIORITY).map(([k, p]) => [p[1], state.opts.levels[k]]),
       ["Speakers chosen by you", state.pins.map(([c, p]) => `${c} → ${p}`).join("; ") || "None"]]);
     const sheets = [["Matches", matchRows()], ["For the Assignment Sheet", pasteRows()], ["Speakers", speakerSheetRows()], ["Needs attention", unmatchedRows()], ["Plan comparison", comparisonRows()],
