@@ -9,12 +9,12 @@
 /* One job per screen. Two themes: navy with a serif title, white with a sans title. Everything optional is behind the Options link. */
 :root {
   --bg: #0c2340; --text: #ffffff; --text-2: #b7c4d9; --line: #36527c; --edge: #7f92b0; --hover: #17335a;
-  --btn: #ffffff; --on-btn: #0c2340; --btn-hover: #dfe6f0; --bad: #ffc9a8; --track: #36527c;
+  --btn: #ffffff; --on-btn: #0c2340; --btn-hover: #dfe6f0; --bad: #ffc9a8; --mark: #e6b93c; --on-mark: #0c2340; --m0: #17335a; --m1: #35588a; --m2: #6487b8; --m3: #a5bfe0; --m4: #ffffff;
   --title: 500 52px/1.08 Newsreader, Georgia, serif; --title-gap: 0; color-scheme: dark;
 }
 :root[data-look="white"] {
   --bg: #ffffff; --text: #0c2340; --text-2: #55617a; --line: #d5dce6; --edge: #7b8aa3; --hover: #f1f4f8;
-  --btn: #0c2340; --on-btn: #ffffff; --btn-hover: #1c3d68; --bad: #a8321b; --track: #d5dce6;
+  --btn: #0c2340; --on-btn: #ffffff; --btn-hover: #1c3d68; --bad: #a8321b; --mark: #c99700; --on-mark: #0c2340; --m0: #edf1f6; --m1: #b9c8dc; --m2: #7f9bc0; --m3: #44689a; --m4: #0c2340;
   --title: 600 46px/1.1 Figtree, system-ui, sans-serif; --title-gap: -.02em; color-scheme: light;
 }
 *, *::before, *::after { box-sizing: border-box; margin: 0; }
@@ -57,36 +57,85 @@ h1:focus-visible { outline: none; }
 .r { display: flex; justify-content: space-between; align-items: center; gap: 6px 20px; border-bottom: 1px solid var(--line); padding: 8px 0; min-height: 57px; }
 .r > div { min-width: 0; }
 .r small { display: block; font-size: 16px; color: var(--text-2); }
-.end { position: sticky; bottom: 0; background: var(--bg); padding: 18px 0; margin-top: 8px; }
-.club { width: 100%; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; text-align: left; display: grid; grid-template-columns: 1fr 1.15fr 108px 18px; gap: 14px; padding: 13px 0; align-items: center; }
-.club:hover { background: var(--hover); }
-.club::after { content: "›"; color: var(--text-2); font-size: 23px; line-height: 1; text-align: right; }
-.club.hd { color: var(--text-2); font-size: 16px; padding: 8px 0; } .club.hd::after { content: ""; } .club.hd:hover { background: none; }
-.none { font-weight: 600; }
-.find { width: 100%; margin-top: 22px; padding: 13px 18px; border: 1.5px solid var(--edge); border-radius: 9px; background: none; }
+.cut { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+.none { color: var(--bad); font-weight: 600; }
+.find { width: 100%; padding: 9px 14px; border: 1.5px solid var(--edge); border-radius: 9px; background: none; }
 .find::placeholder { color: var(--text-2); opacity: 1; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg button { background: none; border: 0; box-shadow: inset 0 0 0 1.5px var(--line); border-radius: 8px; padding: 8px 14px; font-size: 16px; font-weight: 500; }
+.seg button:hover { background: var(--hover); }
+.seg button[aria-pressed="true"] { background: var(--btn); color: var(--on-btn); box-shadow: none; }
+.pager { display: flex; align-items: center; gap: 12px; min-height: 40px; font-size: 16px; }
+.pager .b { padding: 3px 14px 6px; font-size: 21px; line-height: 1.2; }
+.grid { display: grid; grid-auto-flow: column; column-gap: 34px; align-content: start; min-height: 0; }
+
+/* Screens that fit the window: the list and the pictures share it, and nothing runs off the bottom. */
+.fixed .app { height: 100vh; height: 100dvh; min-height: 560px; }
+.fixed .bar { padding-top: 12px; padding-bottom: 12px; }
+main.full { max-width: 1480px; display: flex; flex-direction: column; min-height: 0; padding-top: 4px; padding-bottom: 4px; }
+main.gaps { max-width: 1100px; }
+main.wide { max-width: 1100px; padding-top: 12px; }
+main.gaps .grid { flex: 1; margin-top: 18px; }
+main.gaps .r { padding: 0; min-width: 0; min-height: 0; }
+.end { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 12px 0; }
+.res-h { display: flex; justify-content: space-between; align-items: end; gap: 12px 32px; padding-bottom: 18px; }
+.res-h h1 { font-size: 40px; } .res-h .back { margin-bottom: 4px; }
+.dl { text-align: right; } .dl p { font-size: 16px; margin-top: 6px; }
+.res { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 14px 40px; }
+.left { grid-row: 1 / 3; grid-column: 1; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.left .grid { flex: 1; }
+.tools { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 16px; } .tools .find { width: 230px; font-size: 16px; }
+.pics { grid-column: 2; grid-row: 1; } .only-phone { display: none; }
+.right { grid-column: 2; grid-row: 2; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 14px; border: 1.5px solid var(--line); border-radius: 12px; padding: 20px 24px; }
+.club { background: none; border: 0; border-bottom: 1px solid var(--line); text-align: left; display: grid; grid-template-columns: 1.05fr 1.2fr 34px; gap: 12px; align-items: center; padding: 0 8px; font-size: 17px; min-width: 0; }
+.club:hover, .prof:hover { background: var(--hover); }
+.club[aria-pressed="true"] { background: var(--btn); color: var(--on-btn); } .club[aria-pressed="true"] .none { color: inherit; }
+.club .mo { color: var(--text-2); font-size: 15px; } .club[aria-pressed="true"] .mo { color: inherit; }
+.club:focus-visible, .prof:focus-visible, .right :focus-visible { outline-offset: -3px; }
+.right > * { flex-shrink: 0; } .right > .us, .right > .grid, .right > .cols { flex-shrink: 1; }
+main.list .pager { margin-top: 16px; }
+.say { min-height: 1.45em; }
+.us { flex: 1; min-height: 0; width: 100%; } .st { stroke: var(--bg); stroke-width: 1; outline: none; }
+.st[data-f] { cursor: pointer; } .st[data-f]:hover, .st:focus-visible { stroke: var(--mark); stroke-width: 3; } .st.on { fill: var(--mark) !important; }
+.s0 { fill: var(--m0); } .s1 { fill: var(--m1); background: var(--m1); } .s2 { fill: var(--m2); background: var(--m2); } .s3 { fill: var(--m3); background: var(--m3); } .s4 { fill: var(--m4); background: var(--m4); }
+.key { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; font-size: 16px; color: var(--text-2); } .key span { display: flex; align-items: center; gap: 7px; } .key i { width: 18px; height: 14px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--edge); }
+.cols { flex: 1; min-height: 200px; display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; }
+.cols button { background: none; border: 0; padding: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; text-align: center; font-size: 16px; min-width: 0; }
+.cols span { font-weight: 600; } .cols i { background: var(--m3); border-radius: 5px 5px 0 0; min-height: 2px; flex: 0 1 auto; } .cols em { font-style: normal; color: var(--text-2); padding-top: 6px; border-top: 1.5px solid var(--edge); font-size: 15px; }
+.cols button:not(:disabled):hover i, .lines button:hover i { background: var(--m4); } .cols button:disabled { cursor: default; }
+.cols [aria-pressed="true"] i, .lines [aria-pressed="true"] i { background: var(--mark) !important; }
+.lines { display: grid; gap: 4px; } .lines button { background: none; border: 0; padding: 9px 0; display: grid; grid-template-columns: 200px 1fr 34px; gap: 14px; align-items: center; text-align: left; }
+.lines .tr { height: 24px; } .lines i { display: block; height: 100%; background: var(--m3); border-radius: 0 5px 5px 0; min-width: 3px; }
+#prof-grid { flex: 1; column-gap: 24px; } .prof { background: none; border: 0; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 0 6px; font-size: 16px; min-width: 0; text-align: left; }
+.prof[aria-pressed="true"] { background: var(--btn); color: var(--on-btn); }
+.pips { display: flex; gap: 4px; flex: none; } .pips i { width: 11px; height: 11px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px currentColor; } .pips i.on { background: currentColor; }
+.plh, .plan { display: grid; grid-template-columns: minmax(0, 1fr) repeat(4, 74px); gap: 2px 6px; align-items: center; } .plh { font-size: 15px; color: var(--text-2); } .plh span, .plan > span { text-align: right; }
+.plan { position: relative; border-top: 1px solid var(--line); padding: 10px 0 10px 32px; margin-top: 6px; cursor: pointer; } .plan small { grid-column: 1 / -1; font-size: 15px; color: var(--text-2); }
+.plan input { position: absolute; left: 0; top: 13px; width: 20px; height: 20px; margin: 0; accent-color: var(--text); }
+.pane-h { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; } .pane-h h2 { font-size: 20px; outline: none; } .pane-h .t { font-size: 17px; }
+.who { font: var(--title); font-size: 34px; letter-spacing: var(--title-gap); } .talk { margin-top: 8px; font-size: 20px; }
+.right .facts { gap: 3px; margin-top: 4px; } .right .cards { margin: 0; gap: 10px; } .right .card { padding: 12px 16px; font-size: 18px; } .right .card p { font-size: 16px; } .right .acts { margin-top: auto; } .right .acts .b { padding: 12px 20px; } .right .note { margin: 0; font-size: 17px; }
+.strip { display: grid; grid-template-columns: repeat(12, 1fr); gap: 5px; margin-top: 10px; } .strip button { border: 0; background: var(--m0); color: var(--text-2); border-radius: 6px; padding: 9px 0; font-size: 15px; min-width: 0; }
+.strip .can { background: none; color: var(--text); box-shadow: inset 0 0 0 1.5px var(--edge); } .strip .can:hover { background: var(--hover); } .strip button:disabled { cursor: default; } .strip [aria-pressed="true"], .strip [aria-pressed="true"]:hover { background: var(--mark); color: var(--on-mark); font-weight: 700; box-shadow: none; }
+.opt { margin-top: 26px; display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 44px; align-items: start; } .opt nav { flex-direction: column; } .opt nav button { text-align: left; font-size: 17px; }
+.multi summary { padding: 6px 0; } .multi[open] summary { margin-bottom: 6px; }
+.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px 32px; } .quick { display: flex; flex-wrap: wrap; gap: 14px; align-items: end; } .quick .colpick { min-width: 260px; }
+.two { columns: 2 280px; column-gap: 40px; display: block !important; } .two li { break-inside: avoid; margin-bottom: 7px; font-size: 17px; }
 .note { border-left: 3px solid var(--text); padding: 4px 0 4px 18px; margin-top: 22px; }
 .sec { margin-top: 40px; }
 .facts { list-style: none; padding: 0; margin-top: 10px; display: grid; gap: 6px; }
-details { border-bottom: 1px solid var(--line); }
-details > summary { cursor: pointer; font-weight: 600; font-size: 21px; padding: 20px 34px 20px 0; list-style: none; position: relative; }
-summary::-webkit-details-marker { display: none; }
-details > summary::after { content: "+"; position: absolute; right: 4px; top: 16px; font-size: 26px; font-weight: 400; color: var(--text-2); }
-details[open] > summary::after { content: "–"; }
-.in { padding: 0 0 30px; display: grid; gap: 18px; }
+summary { cursor: pointer; list-style: none; } summary::-webkit-details-marker { display: none; }
+.in { min-width: 0; display: grid; gap: 18px; }
 .in ul, .in ol { padding-left: 22px; display: grid; gap: 7px; }
-.pick { display: grid; grid-template-columns: 22px 1fr; gap: 2px 12px; padding: 10px 0; cursor: pointer; }
-.pick input { width: 20px; height: 20px; margin-top: 4px; accent-color: var(--text); }
-.pick span { grid-column: 2; }
 select { width: 100%; padding: 12px 14px; border: 1.5px solid var(--edge); border-radius: 9px; background: var(--bg); }
 .colpick { display: grid; gap: 6px; border: 0; padding: 0; min-width: 0; }
-.checks { display: grid; gap: 6px; } .checks label { display: flex; gap: 10px; align-items: center; } .checks input { width: 19px; height: 19px; accent-color: var(--text); }
-.colgrid { display: grid; gap: 16px; }
+.checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 4px 12px; font-size: 16px; } .checks label { display: flex; gap: 10px; align-items: center; } .checks input { width: 19px; height: 19px; accent-color: var(--text); }
+.colgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px 24px; align-items: end; } .colgrid .multi { grid-column: 1 / -1; }
 .prio { padding: 10px 0; } .prio .ph { display: flex; justify-content: space-between; gap: 16px; } .prio b { font-weight: 500; }
 .prio output { color: var(--text-2); } .prio output.ch { color: var(--text); font-weight: 600; }
 .prio input { width: 100%; margin-top: 6px; accent-color: var(--text); }
-.prio details, .in details { border: 0; } .prio details > summary { font-weight: 400; font-size: 16px; padding: 2px 0; color: var(--text-2); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
-.prio details > summary::after { content: none !important; } .prio details p { font-size: 17px; padding: 6px 0; }
+.prio details > summary { font-weight: 400; font-size: 16px; padding: 2px 0; color: var(--text-2); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.prio details p { font-size: 17px; padding: 6px 0; }
 .look { display: flex; align-items: center; gap: 4px; }
 .look button { background: none; border: 0; padding: 7px 12px; border-radius: 7px; color: var(--text-2); }
 .look button:hover { background: var(--hover); }
@@ -95,11 +144,25 @@ select { width: 100%; padding: 12px 14px; border: 1.5px solid var(--edge); borde
 .over .card { border-style: dashed; border-color: var(--text); }
 @media (max-width: 640px) {
   body { font-size: 18px; }
-  .bar { padding: 14px 20px; flex-wrap: nowrap; gap: 10px; } .name { font-size: 15px; line-height: 1.25; } .look button { padding: 6px 10px; } .end .b { width: 100%; } main { padding-left: 20px; padding-right: 20px; }
+  .bar { padding: 14px 20px; flex-wrap: nowrap; gap: 10px; } .name { font-size: 15px; line-height: 1.25; } .look button { padding: 6px 10px; } .end > .b { width: 100%; } main { padding-left: 20px; padding-right: 20px; }
   :root { --title: 500 38px/1.1 Newsreader, Georgia, serif; } :root[data-look="white"] { --title: 600 34px/1.12 Figtree, system-ui, sans-serif; }
   .lead { font-size: 19px; } .card { padding: 16px 18px; } .acts .b { width: 100%; }
-  .club { grid-template-columns: 1fr 1.1fr 16px; gap: 2px 12px; } .club > :nth-child(3) { grid-column: 2; grid-row: 2; color: var(--text-2); font-size: 16px; }
-  .club::after { grid-column: 3; grid-row: 1 / span 2; } .club.hd { display: none; }
+}
+@media (max-height: 799px) and (min-width: 900px) {
+  .fixed .app { min-height: 520px; } .fixed .bar { padding-top: 7px; padding-bottom: 7px; } .look button { padding: 4px 12px; }
+  .res-h { padding-bottom: 12px; } .res-h h1 { font-size: 33px; } .res-h .back { margin-bottom: 0; } .dl .b { padding: 10px 24px; } .dl p { margin-top: 3px; }
+  .res { gap: 10px 36px; } .left { gap: 8px; } .seg button { padding: 6px 12px; } .tools .find { padding: 5px 12px; width: 200px; }
+  .pager { min-height: 34px; } .pager .b { padding: 1px 12px 4px; } .right { padding: 14px 20px; gap: 9px; font-size: 17px; } .club { font-size: 16px; }
+  .who { font-size: 28px; } .talk { margin-top: 4px; font-size: 18px; } .right .facts { gap: 0; font-size: 16px; } .strip { margin-top: 6px; } .strip button { padding: 6px 0; }
+  .right .acts .b { padding: 9px 18px; } .right .card { padding: 9px 14px; min-height: 0; } .plan { padding: 6px 0 6px 32px; margin-top: 2px; } .plan input { top: 9px; }
+  .plan:not(:has(:checked)) small { display: none; } main { padding-top: 24px; } main.gaps h1 { font-size: 40px; } main.gaps .lead { margin-top: 8px; font-size: 19px; }
+}
+@media (max-width: 899px) {
+  .res-h { flex-direction: column; align-items: stretch; gap: 10px; padding-bottom: 10px; } .res-h h1 { font-size: 27px; } .dl { display: grid; gap: 4px; text-align: left; } .dl .b { width: 100%; padding: 12px; } .dl p { margin: 0; }
+  .res { display: flex; flex-direction: column; gap: 10px; } .only-phone { display: block; } .pics { order: -1; flex-wrap: nowrap; overflow-x: auto; margin: 0 -20px; padding: 0 20px; } .pics button { flex: none; padding: 8px 11px; }
+  .res.li .right, .res.pi .left, .res.one .left { display: none; } .right { flex: 1; padding: 14px 16px; } .left { flex: 1; } .tools .find { width: 100%; }
+  .opt { grid-template-columns: 1fr; gap: 22px; } .opt nav { flex-direction: row; } .strip { grid-template-columns: repeat(6, 1fr); } .lines button { grid-template-columns: 108px 1fr 28px; }
+  .plh, .plan { grid-template-columns: minmax(0, 1fr) repeat(4, 43px); font-size: 15px; gap: 2px; } .plh { font-size: 11px; } .plan { padding-left: 27px; } .plan:not(:has(:checked)) small { display: none; } .cols em { font-size: 12px; } .cols { gap: 4px; } .right .acts .b { width: auto; flex: 1; } .grid { column-gap: 0; }
 }
 @media print { .bar, .toast, .end { display: none; } }
 </style>
@@ -210,7 +273,7 @@ const SAMPLE_NAME = /*SAMPLE_NAME*/;
   const state = {
     files: { club: null, prof: null, lecture: null }, names: {}, usingSample: false, columns: { club: {}, prof: {}, lecture: {} },
     opts: { plan: PLAN_ORDER.includes(saved.plan) ? saved.plan : DEFAULTS.plan, levels: Object.assign({}, STANDARD_LEVELS, saved.levels || {}) },
-    counts: {}, pins: [], hand: {}, touched: [], from: null, before: null, step: "files", club: null, all: false, q: "", result: null, uploadMsg: null, note: "", saved: "",
+    counts: {}, pins: [], hand: {}, touched: [], months: {}, sel: null, changing: false, page: 0, filter: null, pic: "map", view: "list", topic: "help", group: "who", colFile: "club", before: null, step: "files", club: null, all: false, q: "", result: null, uploadMsg: null, note: "", saved: "",
   };
 
   const weightsFrom = (levels) => Object.fromEntries(Object.entries(PRIORITY).map(([k, p]) => [k, p[3][Math.max(0, LEVELS.indexOf(levels[k]))]]));
@@ -263,11 +326,12 @@ const SAMPLE_NAME = /*SAMPLE_NAME*/;
         else {
           const run = Engine.runPlans(data, weightsFrom(state.opts.levels), [state.opts.plan], state.pins);
           state.result = { data, blocking, grid: run.grid, plan: run.plans[state.opts.plan] };
-          checkHand();
+          checkHand(); keepMonths();
         }
       } catch (e) { state.result = { error: e.message }; }
     }
     if (!ready() && state.step !== "files" && state.step !== "options") state.step = "files";
+    if (state.sel && !(ready() && clubById(state.sel))) state.sel = null;
     render();
   }
 
@@ -304,21 +368,19 @@ const SAMPLE_NAME = /*SAMPLE_NAME*/;
     const pair = grid.at(grid.clubs.findIndex((c) => c.id === id), grid.profs.findIndex((p) => p.name === name));
     if (!state.touched.includes(id) && !matchOf(id)) state.touched.push(id);
     state.pins = state.pins.filter(([c]) => c !== id);
-    delete state.hand[id];
-    state.note = "";
+    delete state.hand[id]; delete state.months[id];
+    state.note = ""; state.changing = false; state.page = 0;
     if (pair.allowed) state.pins.push([id, name]); else state.hand[id] = name;
-    state.step = state.from; state.from = null;
+    if (state.step === "club") state.step = "gaps";
     rerun();
     if (!ready()) return;
-    const moved = R().grid.clubs.filter((c) => c.id !== id && before.get(c.id) !== speakerName(c.id)), said = [];
-    if (state.step === "all") said.push(`${clubById(id).name} now has ${name}.`);
-    if (moved.length) said.push(`That moved ${moved.length === 1 ? "another club" : `${moved.length} other clubs`}: ${moved.map((c) => (speakerName(c.id) ? `${c.name} now has ${speakerName(c.id)}` : `${c.name} has no speaker`)).join(", ")}.`);
-    if (said.length) { state.note = [state.note, ...said].filter(Boolean).join(" "); render(); }
+    const moved = R().grid.clubs.filter((c) => c.id !== id && before.get(c.id) !== speakerName(c.id));
+    if (moved.length) { state.note = `${state.note} That moved ${moved.length === 1 ? "another club" : `${moved.length} other clubs`}: ${moved.map((c) => (speakerName(c.id) ? `${c.name} now has ${speakerName(c.id)}` : `${c.name} has no speaker`)).join(", ")}.`.trim(); render(); }
   }
   function leaveEmpty(id) {
     state.pins = state.pins.filter(([c]) => c !== id);
-    delete state.hand[id];
-    state.note = ""; state.step = state.from; state.from = null;
+    delete state.hand[id]; delete state.months[id];
+    state.note = ""; if (state.step === "club") state.step = "gaps";
     rerun();
   }
 
@@ -348,8 +410,8 @@ const SAMPLE_NAME = /*SAMPLE_NAME*/;
     const id = `col-${group}-${spec.field}`;
     if (spec.multi) {
       const cur = new Set(Array.isArray(current) ? current : []);
-      return `<fieldset class="colpick multi"><legend>${esc(fieldLabel(spec))}</legend>
-        <div class="checks">${headers.map((h) => `<label><input type="checkbox" data-col="${group}" data-field="${spec.field}" value="${esc(h)}" ${cur.has(h) ? "checked" : ""}> ${esc(h)}</label>`).join("")}</div></fieldset>`;
+      return `<details class="multi" ${cur.size ? "" : "open"}><summary>${esc(fieldLabel(spec))}: <u>${cur.size ? plural(cur.size, "column") : "choose columns"}</u></summary>
+        <div class="checks">${headers.map((h) => `<label><input type="checkbox" data-col="${group}" data-field="${spec.field}" value="${esc(h)}" ${cur.has(h) ? "checked" : ""}> ${esc(h)}</label>`).join("")}</div></details>`;
     }
     return `<label class="colpick" for="${id}"><span>${esc(fieldLabel(spec))}</span>
       <select id="${id}" data-col="${group}" data-field="${spec.field}"><option value="">${spec.required ? "Choose a column…" : "Not in this file"}</option>
@@ -393,17 +455,38 @@ const SAMPLE_NAME = /*SAMPLE_NAME*/;
       <div class="acts"><button type="button" class="b g" id="clear-files">Start over with other files</button></div>`;
   }
 
+  // Long lists are turned like pages instead of scrolled: `fit` works out how many rows the space holds, then draws one page.
+  const PAGE = {};
+  function fit(box, items, rowH, draw, key, minW) {
+    if (!box) return;
+    const cols = Math.max(1, Math.floor(box.clientWidth / minW)), rows = Math.max(4, Math.floor((box.clientHeight - 1) / rowH)), per = cols * rows, last = Math.max(0, Math.ceil(items.length / per) - 1);
+    const at = PAGE[key] = Math.min(PAGE[key] || 0, last), part = items.slice(at * per, at * per + per);
+    box.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+    box.style.gridTemplateRows = `repeat(${Math.min(rows, part.length)}, ${part.length > per - rows && !PHONE() ? `minmax(${rowH}px, ${rowH + 8}px)` : `${rowH}px`})`;
+    box.innerHTML = part.map(draw).join("");
+    const nav = $(`[data-pager="${key}"]`);
+    nav.innerHTML = last ? `<button type="button" class="b g sm" data-turn="-1" ${at ? "" : "disabled"} aria-label="Previous page">‹</button><span class="q">${at * per + 1} to ${at * per + part.length} of ${items.length}</span><button type="button" class="b g sm" data-turn="1" ${at < last ? "" : "disabled"} aria-label="Next page">›</button>` : "";
+    $$("[data-turn]", nav).forEach((b) => b.onclick = () => { PAGE[key] = at + Number(b.dataset.turn); fill(); const again = $(`[data-pager="${key}"] [data-turn="${b.dataset.turn}"]`); if (again && !again.disabled) again.focus(); });
+  }
+  const PHONE = () => window.innerWidth < 900, SHORT_WINDOW = () => window.innerHeight < 800;
+  const pager = (key) => `<div class="pager" data-pager="${key}"></div>`;
+
+  const SAME = { "No request form submitted": "They didn't send a request form.", "Missing availability": "They didn't say which months they can host.", "No themes or lectures requested": "They didn't pick a talk or topic." };
+  function gapReason() {
+    const why = [...new Set(gapClubs().map((c) => (gapOf(c.id) || {}).reason).filter(Boolean))];
+    return why.length === 1 ? SAME[why[0]] : null;
+  }
   function screenGaps() {
-    const list = gapClubs(), n = without(), why = [...new Set(list.map((c) => (gapOf(c.id) || {}).reason).filter(Boolean))];
-    const same = why.length === 1 ? { "No request form submitted": "They didn't send a request form.", "Missing availability": "They didn't say which months they can host.", "No themes or lectures requested": "They didn't pick a talk or topic." }[why[0]] : null;
+    const n = without(), same = gapReason();
     return `${back("files", "Back to the files")}${h1(n ? `${plural(n, "club")} ${n === 1 ? "has" : "have"} no speaker` : "Every club has a speaker")}
       <p class="lead">${n ? `${same ? same + " " : ""}Choose a speaker if ${n === 1 ? "the club wants" : "they want"} one, or leave ${n === 1 ? "it" : "them"} empty. The other ${withSpeaker()} clubs are matched.` : "You can still change the ones you chose here."}</p>${noteBox()}
-      <div class="rows">${list.map((c) => {
-        const who = speakerName(c.id), u = gapOf(c.id);
-        return `<div class="r"><div><b>${esc(c.name)}</b>${who ? `<small>${esc(who)}</small>` : same ? "" : `<small>${esc(SHORT[u.reason] || u.reason)}</small>`}</div>
-          <button type="button" class="${who ? "t" : "b g sm"}" data-club="${esc(c.id)}" aria-label="${who ? "Change the speaker" : "Choose a speaker"} for ${esc(c.name)}">${who ? "Change" : "Choose a speaker"}</button></div>`;
-      }).join("")}</div>
-      <div class="end"><button type="button" class="b" data-go="done">${n ? `Finish and leave ${n} empty` : "Continue"}</button></div>`;
+      <div class="grid" id="gap-grid"></div>
+      <div class="end"><button type="button" class="b" data-go="done">${n ? `Finish and leave ${n} empty` : "See the result"}</button>${pager("gaps")}</div>`;
+  }
+  function gapRow(c) {
+    const who = speakerName(c.id), u = gapOf(c.id), sub = who || (gapReason() ? "" : SHORT[u.reason] || u.reason);
+    return `<div class="r"><div><b class="cut">${esc(c.name)}</b>${sub ? `<small class="cut">${esc(sub)}</small>` : ""}</div>
+      <button type="button" class="${who ? "t" : "b g sm"}" data-club="${esc(c.id)}" aria-label="${who ? "Change the speaker" : "Choose a speaker"} for ${esc(c.name)}">${who ? "Change" : "Choose a speaker"}</button></div>`;
   }
 
   const talksLine = (prof) => { const t = [...new Set(prof.lectures.map((l) => l.title))]; return t.length ? t.slice(0, 2).join(", ") + (t.length > 2 ? ` and ${t.length - 2} more` : "") : ""; };
@@ -419,26 +502,25 @@ const SAMPLE_NAME = /*SAMPLE_NAME*/;
     return `<div class="card"><div><b>${esc(prof.name)}</b><p>${talk}</p><p class="q">${about.join(". ")}</p></div>
       <button type="button" class="b sm" data-book="${esc(prof.name)}" aria-label="Choose ${esc(prof.name)}">Choose</button></div>`;
   }
-  // Best first: pairs that fit, then speakers with room, those who asked to travel there ahead of the rest.
+  // Best first: pairs that fit (those with room first, so no other club has to move), then speakers with room, those who asked to travel there ahead of the rest.
   function speakersFor(club) {
     const grid = R().grid, now = speakerName(club.id);
     return grid.forClub(grid.clubs.indexOf(club)).filter((p) => p.prof.name !== now && (p.allowed || (hasRoom(p.prof) && p.prof.lectures.length)))
-      .sort((a, b) => (b.allowed - a.allowed) || (a.allowed ? b.score - a.score : (a.repeat - b.repeat) || (b.travel_fit - a.travel_fit) || (roomLeft(b.prof) - roomLeft(a.prof)) || a.prof.name.localeCompare(b.prof.name)));
+      .sort((a, b) => (b.allowed - a.allowed) || (a.allowed ? (hasRoom(b.prof) - hasRoom(a.prof)) || b.score - a.score : (a.repeat - b.repeat) || (b.travel_fit - a.travel_fit) || (roomLeft(b.prof) - roomLeft(a.prof)) || a.prof.name.localeCompare(b.prof.name)));
   }
 
+  // The speakers to choose from, three at a time.
+  function chooser(club) {
+    const all = speakersFor(club), n = SHORT_WINDOW() || PHONE() ? 2 : 3, at = Math.min(state.page, Math.max(0, Math.ceil(all.length / n) - 1));
+    return `<div class="cards">${all.slice(at * n, at * n + n).map((p) => speakerCard(club, p)).join("") || "<p>No other professor has room for a talk here.</p>"}</div>
+      ${all.length > n ? `<div class="pager"><button type="button" class="b g sm" data-more="-1" ${at ? "" : "disabled"} aria-label="Previous speakers">‹</button><span class="q">${at * n + 1} to ${Math.min(all.length, at * n + n)} of ${plural(all.length, "speaker")}, best first</span><button type="button" class="b g sm" data-more="1" ${(at + 1) * n < all.length ? "" : "disabled"} aria-label="Next speakers">›</button></div>` : ""}`;
+  }
+  const mine = (id) => !!state.hand[id] || state.pins.some(([c]) => c === id) || !!state.months[id];
   function screenClub() {
-    const club = clubById(state.club), m = matchOf(club.id), who = speakerName(club.id), all = speakersFor(club), shown = state.all ? all : all.slice(0, 3);
-    const u = gapOf(club.id), prof = who && profNamed(who);
-    const facts = m ? reasonsFor(m.pair, m.suggested_month) : [];
-    return `${back(state.from, state.from === "all" ? "Back to all clubs" : "Back to the clubs without a speaker")}
-      ${h1(who ? `${esc(club.name)} has ${esc(who)}` : `Choose a speaker for ${esc(club.name)}`)}
-      ${who ? `<p class="lead">${m ? `${esc(talkOf(m.pair))}${m.suggested_month ? `, in ${esc(m.suggested_month)}` : ""}` : "You chose this one. Agree the talk and the month with the club."}</p>` : u ? `<p class="lead">${esc(SHORT[u.reason] || u.reason)}.</p>` : ""}
-      ${facts.length ? `<ul class="facts">${facts.map(([ic, t]) => `<li class="${ic === "!" ? "bad" : ""}">${t}</li>`).join("")}</ul>` : ""}
-      ${club.comments ? `<p class="note">The club wrote: ${esc(club.comments)}</p>` : ""}
-      ${who ? `<div class="sec"><h2>${all.length ? "Send someone else" : "No one else fits this club"}</h2></div>` : ""}
-      <div class="cards" ${who ? 'style="margin-top:14px"' : ""}>${shown.map((p) => speakerCard(club, p)).join("") || (who ? "" : `<p>No professor has room for another talk.</p>`)}</div>
-      <div class="under">${all.length > shown.length ? `<button type="button" class="t" id="show-all">Show ${plural(all.length - shown.length, "other speaker")}</button>` : ""}
-        ${who && (state.hand[club.id] || state.pins.some(([c]) => c === club.id)) ? `<button type="button" class="t" id="undo">Undo my choice of ${esc(prof.name)}</button>` : ""}</div>`;
+    const club = clubById(state.club), who = speakerName(club.id), u = gapOf(club.id);
+    return `${back("gaps", "Back to the clubs without a speaker")}${h1(who ? `${esc(club.name)} has ${esc(who)}` : `Choose a speaker for ${esc(club.name)}`)}
+      <p class="lead">${who ? "Send someone else, or undo your choice." : `${esc(SHORT[u.reason] || u.reason)}.`}</p>${chooser(club)}
+      ${who ? `<div class="under"><button type="button" class="t" id="undo">Undo my choice of ${esc(who)}</button></div>` : ""}`;
   }
 
   function reasonsFor(pair) {
@@ -451,54 +533,168 @@ const SAMPLE_NAME = /*SAMPLE_NAME*/;
     return out;
   }
 
-  function screenDone() {
-    const n = without(), total = R().grid.clubs.length;
-    return `${back(gapClubs().length ? "gaps" : "files", gapClubs().length ? "Back to the clubs without a speaker" : "Back to the files")}
-      ${h1(n ? `${withSpeaker()} of ${total} clubs have a speaker` : `All ${total} clubs have a speaker`)}
-      <p class="lead">${n ? `The other ${n === 1 ? "one is" : `${n} are`} on the “Needs attention” sheet in the file.` : "The file has the speaker, talk and month for each."}</p>${noteBox()}
-      <div class="acts"><button type="button" class="b" id="dl-xlsx">Download Excel</button><button type="button" class="b g" data-go="all">See all ${total} clubs</button></div>
-      <p class="q" style="margin-top:22px" id="dl-note" role="status">${esc(state.saved)}</p>`;
+  // ======================================================== the result: the list on the left, a picture or one club on the right
+  // The two sides are linked. Choosing a state, a month, a choice or a professor in a picture narrows the list to those clubs;
+  // choosing a club in the list opens it in place of the picture.
+  const monthOf = (id) => { const m = matchOf(id); return m ? m.suggested_month : (state.months[id] || {}).month || null; };
+  const choiceOf = (m) => (!m ? null : m.pair.lectures.length ? `${Engine.ordinal(m.pair.lectures[0][0])} choice` : "Right topic, other talk");
+  const CHOICES = ["1st choice", "2nd choice", "3rd choice", "4th choice", "5th choice", "Right topic, other talk"];
+  const US_STATES = /*STATES*/;
+  // Clubs are placed with the engine's location table (engine/geo_data.py), since the Region column doesn't follow geography.
+  function placeOf(name) {
+    const loc = Engine.clubLocation(name), full = loc && (loc[0] === "DC" ? "District of Columbia" : Engine.STATE_NAMES[loc[0]]);
+    return full && US_STATES[full] ? full : "Not on the map";
+  }
+  const booked = () => R().grid.clubs.filter((c) => speakerName(c.id));
+  const tally = (list, of) => { const c = new Map(); for (const x of list) { const k = of(x); if (k) c.set(k, (c.get(k) || 0) + 1); } return c; };
+  const FILTERS = {
+    none: [(c) => !speakerName(c.id), () => "No speaker"], mine: [(c) => mine(c.id), () => "Your changes"],
+    state: [(c, v) => speakerName(c.id) && placeOf(c.name) === v, (v) => v], month: [(c, v) => speakerName(c.id) && monthOf(c.id) === v, (v) => v],
+    choice: [(c, v) => choiceOf(matchOf(c.id)) === v, (v) => `Got ${v[0] === "R" ? "the right topic" : `their ${v}`}`], prof: [(c, v) => speakerName(c.id) === v, (v) => v],
+  };
+  function listed() {
+    const q = state.q.trim().toLowerCase(), [kind, val] = state.filter || [];
+    return R().grid.clubs.filter((c) => (!kind || FILTERS[kind][0](c, val)) && (!q || `${c.name} ${speakerName(c.id) || ""} ${monthOf(c.id) || ""}`.toLowerCase().includes(q))).sort((a, b) => a.name.localeCompare(b.name));
+  }
+  function listRow(c) {
+    const who = speakerName(c.id), mo = monthOf(c.id);
+    return `<button type="button" class="club" data-sel="${esc(c.id)}" aria-pressed="${state.sel === c.id}" title="${esc(`${c.name}: ${who || "no speaker"}${mo ? `, ${mo}` : ""}`)}"><b class="cut">${esc(c.name)}</b><span class="cut ${who ? "" : "none"}">${who ? esc(who) : "No speaker"}</span><span class="mo">${mo ? mo.slice(0, 3) : ""}</span></button>`;
   }
 
-  function allRows() {
-    const q = state.q.trim().toLowerCase();
-    const rows = R().grid.clubs.slice().sort((a, b) => (!!speakerName(a.id) - !!speakerName(b.id)) || a.name.localeCompare(b.name))
-      .filter((c) => !q || `${c.name} ${speakerName(c.id) || ""}`.toLowerCase().includes(q))
-      .map((c) => { const m = matchOf(c.id), who = speakerName(c.id); return `<button type="button" class="club" data-club="${esc(c.id)}"><b>${esc(c.name)}</b><span class="${who ? "" : "none"}">${who ? esc(who) : "No speaker"}</span><span>${m ? esc(m.suggested_month || "") : who ? "Ask club" : ""}</span></button>`; }).join("");
-    return rows ? `<div class="club hd"><span>Club</span><span>Speaker</span><span>Month</span></div>${rows}` : `<p class="q" style="padding:22px 0">No club or speaker matches “${esc(state.q)}”.</p>`;
+  const PICTURES = [["map", "Map"], ["months", "Months"], ["choices", "Choices"], ["profs", "Professors"], ["plans", "Plans"]];
+  const picked = (kind, val) => !!state.filter && state.filter[0] === kind && state.filter[1] === val;
+  function picMap() {
+    const by = tally(booked(), (c) => placeOf(c.name)), off = by.get("Not on the map") || 0; by.delete("Not on the map");
+    const max = Math.max(1, ...by.values()), steps = Math.min(4, max), tone = (n) => (steps === 1 ? 4 : Math.round(1 + (Math.ceil(n * steps / max) - 1) * 3 / (steps - 1)));
+    const shape = (name) => { const n = by.get(name) || 0; return `<path d="${US_STATES[name]}" class="st s${n ? tone(n) : 0} ${picked("state", name) ? "on" : ""}" ${n ? `data-f="state" data-v="${esc(name)}" tabindex="0" role="button" aria-pressed="${picked("state", name)}" aria-label="${esc(name)}, ${plural(n, "talk")}"` : 'aria-hidden="true"'}><title>${esc(name)}: ${plural(n, "talk")}</title></path>`; };
+    const names = Object.keys(US_STATES).sort((a, b) => picked("state", a) - picked("state", b)); // the chosen outline goes on top
+    const key = Array.from({ length: steps }, (_, i) => { const lo = Math.floor(i * max / steps) + 1, hi = Math.floor((i + 1) * max / steps); return `<span><i class="s${tone(hi)}"></i>${lo === hi ? lo : `${lo} to ${hi}`}</span>`; }).join("");
+    return `<p class="say" id="say">Choose a state to see its clubs.</p><svg class="us" viewBox="0 0 975 610" role="group" aria-label="Talks by state">${names.map(shape).join("")}</svg>
+      <div class="key"><span>Talks in the state</span>${key}${off ? `<button type="button" class="t" data-f="state" data-v="Not on the map">${off} not on the map</button>` : ""}</div>`;
   }
-  function screenAll() {
-    return `${back("done", "Back to the download")}${h1(`All ${R().grid.clubs.length} clubs`)}
-      <p class="lead">Choose a club to see why it got its speaker, or to send someone else.</p>${noteBox()}
-      <input class="find" id="q" type="search" placeholder="Find a club or a speaker" aria-label="Find a club or a speaker" value="${esc(state.q)}"><div id="rows" style="margin-top:12px">${allRows()}</div>`;
+  function picMonths() {
+    const by = tally(booked(), (c) => monthOf(c.id)), max = Math.max(1, ...by.values()), open = booked().length - [...by.values()].reduce((a, b) => a + b, 0);
+    return `<p class="say">Choose a month to see its talks.</p><div class="cols">${MONTHS.map((m) => { const n = by.get(m) || 0; return `<button type="button" data-f="month" data-v="${m}" aria-pressed="${picked("month", m)}" aria-label="${m}, ${plural(n, "talk")}" ${n ? "" : "disabled"}><span>${n || ""}</span><i style="height:${(100 * n / max).toFixed(1)}%"></i><em>${m.slice(0, 3)}</em></button>`; }).join("")}</div>
+      ${open ? `<p class="q">${plural(open, "talk")} still ${open === 1 ? "needs" : "need"} a month from the club.</p>` : ""}`;
+  }
+  function picChoices() {
+    const by = tally(R().plan.matches, choiceOf), max = Math.max(1, ...by.values());
+    return `<p class="say">${by.get(CHOICES[0]) || 0} of ${plural(R().plan.matches.length, "club")} got the talk they ranked first.</p><div class="lines">${CHOICES.filter((k) => by.get(k)).map((k) => `<button type="button" data-f="choice" data-v="${k}" aria-pressed="${picked("choice", k)}"><span>${k}</span><span class="tr"><i style="width:${(100 * by.get(k) / max).toFixed(1)}%"></i></span><b>${by.get(k)}</b></button>`).join("")}</div>
+      <p class="q">${R().plan.summary.repeat_speakers ? `${plural(R().plan.summary.repeat_speakers, "club")} would hear someone they had in the last four years.` : "No club hears someone it had in the last four years."}</p>`;
+  }
+  const talksOf = (prof) => eventsOf(prof) + handOf(prof);
+  function picProfs() {
+    const ps = R().grid.profs, busy = ps.filter((p) => talksOf(p)).length;
+    return `<p class="say">${busy} of ${ps.length} professors have a talk. A filled dot is a talk, an empty one is room for another.</p><div class="grid" id="prof-grid"></div>${pager("profs")}`;
+  }
+  const profList = () => R().grid.profs.slice().sort((a, b) => talksOf(b) - talksOf(a) || a.name.localeCompare(b.name));
+  const profRow = (p) => `<button type="button" class="prof" data-f="prof" data-v="${esc(p.name)}" aria-pressed="${picked("prof", p.name)}" aria-label="${esc(p.name)}, ${talksOf(p)} of ${plural(p.max_events, "talk")}"><span class="cut">${esc(p.name)}</span><span class="pips">${p.max_events > 6 ? `${talksOf(p)} of ${p.max_events}` : Array.from({ length: p.max_events }, (_, i) => `<i class="${i < talksOf(p) ? "on" : ""}"></i>`).join("")}</span></button>`;
+  function picPlans() {
+    const plans = allPlans(), lead = leaders(plans), cols = [["clubs_matched", "Clubs"], ["first_choice_lectures", "1st choice"], ["repeat_speakers", "Repeats"], ["profs_used", "Professors"]];
+    return `<p class="say">Five ways to match the same clubs. ★ is the best in its column. Choose one to use it.</p><div class="plans"><div class="plh"><span></span>${cols.map(([, l]) => `<span>${l}</span>`).join("")}</div>
+      ${plans.map((p) => `<label class="plan"><input type="radio" name="plan" value="${p.key}" ${state.opts.plan === p.key ? "checked" : ""}><b>${esc(p.label)}</b>${cols.map(([k, l]) => `<span aria-label="${l} ${p.summary[k]}">${lead[k].has(p.key) ? "★ " : ""}${p.summary[k]}</span>`).join("")}<small>${esc(BLURB[p.key])}</small></label>`).join("")}</div>`;
+  }
+
+  // Twelve months, with the talk's month filled. A month both sides are free can be chosen instead.
+  function monthStrip(club, prof, both, now) {
+    return `<div class="strip" role="group" aria-label="Month of the talk">${MONTHS.map((m) => { const can = both.includes(m); return `<button type="button" ${can ? `data-month="${m}"` : "disabled"} class="${can ? "can" : ""}" aria-pressed="${m === now}" aria-label="${m}${m === now ? ", the month of the talk" : can ? ", free" : ", not free"}">${m.slice(0, 3)}</button>`; }).join("")}</div>`;
+  }
+  function clubPane() {
+    const club = clubById(state.sel), m = matchOf(club.id), who = speakerName(club.id), u = gapOf(club.id), prof = who && profNamed(who), now = monthOf(club.id);
+    const top = `<div class="pane-h"><h2 tabindex="-1" id="pane-t">${esc(club.name)}</h2><button type="button" class="t" data-close>Close</button></div>`;
+    if (!who || state.changing) return `${top}<p class="say">${who ? `${esc(who)} is going now. Choose who should go instead.` : `${esc(SHORT[u.reason] || u.reason)}. Choose a speaker if they want one.`}</p>${chooser(club)}${who ? `<button type="button" class="t" id="keep">Keep ${esc(who)}</button>` : ""}`;
+    const both = m ? m.pair.shared_months : prof.months, clash = now && R().grid.clubs.filter((c) => c.id !== club.id && speakerName(c.id) === who && monthOf(c.id) === now);
+    const facts = m ? reasonsFor(m.pair) : [["", "You chose this one, so agree the talk with the club."]];
+    return `${top}${state.note ? noteBox() : ""}<div><p class="who">${esc(who)}</p><p class="q">${esc(titleOf(prof))}</p><p class="talk">${m ? esc(talkOf(m.pair)) : `Speaks on ${esc(talksLine(prof))}`}</p></div>
+      <div><h3>Why this speaker</h3><ul class="facts">${facts.map(([ic, t]) => `<li class="${ic === "!" ? "bad" : ""}">${t}</li>`).join("")}</ul></div>
+      <div><h3>${now ? `The talk is in ${now}` : "No month yet"}</h3><p class="q">${both.length > 1 || !now ? `Choose another outlined month to move it.` : `It is the only month that works for both.`}</p>${monthStrip(club, prof, both, now)}
+      ${clash && clash.length ? `<p class="bad">${esc(who)} also goes to ${esc(clash.map((c) => c.name).join(" and "))} in ${now}.</p>` : ""}</div>
+      ${club.comments ? `<p class="q">The club wrote: ${esc(club.comments)}</p>` : ""}
+      <div class="acts"><button type="button" class="b" id="change">Change the speaker</button>${mine(club.id) ? `<button type="button" class="b g" id="undo">Undo my changes</button>` : ""}</div>`;
+  }
+
+  function screenDone() {
+    const n = without(), total = R().grid.clubs.length, s = R().plan.summary, changed = R().grid.clubs.filter((c) => mine(c.id)).length, f = state.filter, own = f && !["none", "mine"].includes(f[0]);
+    if (f && f[0] === "none" && !n || f && f[0] === "mine" && !changed) state.filter = null;
+    const tab = (on, attr, label) => `<button type="button" ${attr} aria-pressed="${on}">${label}</button>`;
+    const side = state.sel ? clubPane() : { map: picMap, months: picMonths, choices: picChoices, profs: picProfs, plans: picPlans }[state.pic]();
+    return `<div class="res-h"><div>${back(gapClubs().length ? "gaps" : "files", "Back")}${h1(n ? `${withSpeaker()} of ${total} clubs have a speaker` : `All ${total} clubs have a speaker`)}</div>
+        <div class="dl"><button type="button" class="b" id="dl-xlsx">Download Excel</button><p class="q" id="dl-note" role="status">${esc(state.saved) || (n ? `The ${n === 1 ? "one" : n} without ${n === 1 ? "is" : "are"} listed in the file too` : "")}</p></div></div>
+      <div class="res ${state.sel ? "one" : state.view === "list" ? "li" : "pi"}">
+        <section class="left" aria-label="The clubs"><div class="tools"><div class="seg">${tab(!state.filter, "data-all", `All ${total}`)}${n ? tab(picked("none"), 'data-f="none"', `No speaker ${n}`) : ""}${changed ? tab(picked("mine"), 'data-f="mine"', `Your changes ${changed}`) : ""}${own ? tab(true, "data-all", `${esc(FILTERS[f[0]][1](f[1]))} ✕`) : ""}</div>
+          <input class="find" id="q" type="search" placeholder="Find a club or speaker" aria-label="Find a club or speaker" value="${esc(state.q)}"></div>
+          <div class="grid" id="club-grid"></div>${pager("clubs")}</section>
+        <section class="right" aria-label="${state.sel ? "The club you chose" : "Pictures of the result"}">${side}</section>
+        <div class="seg pics" role="group" aria-label="Pictures">${tab(state.view === "list" && !state.sel, 'data-pic="list" class="only-phone"', "List")}${PICTURES.map(([k, l]) => tab(!state.sel && state.pic === k && (!PHONE() || state.view !== "list"), `data-pic="${k}"`, l)).join("")}</div>
+      </div>`;
+  }
+  // Fills the parts whose size depends on the window.
+  function fill() {
+    if (state.step === "gaps") { fit($("#gap-grid"), gapClubs(), SHORT_WINDOW() ? 54 : 60, gapRow, "gaps", 380); wireClubs($("#gap-grid")); }
+    if (state.step !== "done") return;
+    const list = listed();
+    fit($("#club-grid"), list, PHONE() ? 46 : SHORT_WINDOW() ? 33 : 38, listRow, "clubs", 300);
+    if (!list.length) $("#club-grid").innerHTML = `<p class="q">${state.q ? `No club or speaker matches “${esc(state.q)}”.` : `${esc(state.filter[1])} has no talk yet.`}</p>`;
+    $$("#club-grid [data-sel]").forEach((b) => b.onclick = () => openClub(b.dataset.sel));
+    if ($("#prof-grid")) { fit($("#prof-grid"), profList(), SHORT_WINDOW() ? 30 : 34, profRow, "profs", 220); wireFilters($("#prof-grid")); }
+  }
+  function openClub(id) { go("done", { sel: id, changing: false, page: 0, note: "" }); $("#pane-t").focus({ preventScroll: true }); }
+  function setFilter(f) {
+    const same = f && picked(f[0], f[1]);
+    PAGE.clubs = 0; state.filter = same ? null : f; state.q = ""; state.sel = null;
+    if (PHONE()) state.view = "list";
+    render();
+    if (f && !same) { const b = $$(".right [data-f]").find((x) => x.dataset.v === f[1]); if (b) b.focus({ preventScroll: true }); }
+  }
+  function wireFilters(s) {
+    $$("[data-f]", s).forEach((b) => {
+      b.onclick = () => setFilter([b.dataset.f, b.dataset.v]);
+      if (b.tagName === "path") {
+        b.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); b.onclick(); } };
+        const rest = $("#say").textContent, on = () => { $("#say").textContent = $("title", b).textContent; }; b.onmouseenter = b.onfocus = on; b.onmouseleave = b.onblur = () => { $("#say").textContent = rest; };
+      }
+    });
+  }
+  function setMonth(id, month) {
+    state.months[id] = { month, prof: speakerName(id) }; state.note = ""; rerun();
+    const b = $(`[data-month="${month}"]`); if (b) b.focus({ preventScroll: true });
+  }
+  // Months chosen by hand stay only while the same speaker still goes to that club and is free then.
+  function keepMonths() {
+    for (const [id, x] of Object.entries(state.months)) {
+      const m = matchOf(id);
+      if (speakerName(id) !== x.prof || (m && !m.pair.shared_months.includes(x.month))) delete state.months[id];
+      else if (m) m.suggested_month = x.month;
+    }
   }
 
   function screenOptions() {
-    const r = R(), lv = state.opts.levels, issues = r && r.data ? Engine.dataIssues(r.data) : [], word = { error: "Must fix", warning: "Worth a look", info: "For your information" };
-    const open = (k) => `data-sect="${k}" ${state.sect && state.sect[k] ? "open" : ""}`;
-    const plans = ready() ? allPlans() : null;
-    return `${back(state.before || "files", "Back")}${h1("Options and help")}<p class="lead">You don't need any of this to match the clubs.</p>
-      <div class="rows">
-      <details ${open("help")}><summary>How the matching works</summary><div class="in">
-        <ul><li>A speaker and a club must both be free in at least one month.</li><li>The speaker must offer a talk or a topic the club asked for.</li><li>Each club gets one speaker, and no one is booked for more talks than they offered.</li></ul>
+    const r = R(), lv = state.opts.levels, has = r && r.data, issues = has ? Engine.dataIssues(r.data) : [], word = { error: "Must fix", warning: "Worth a look", info: "For your information" };
+    const topics = [["help", "How it works"], ...(has ? [["issues", `Spreadsheet notes (${issues.length})`]] : []), ["prio", "What matters most"], ...(has ? [["cols", "Spreadsheet columns"]] : []), ["save", "Save for next year"]];
+    if (!topics.some(([k]) => k === state.topic)) state.topic = "help";
+    const body = {
+      help: () => `<ul><li>A speaker and a club must both be free in at least one month.</li><li>The speaker must offer a talk or a topic the club asked for.</li><li>Each club gets one speaker, and no one is booked for more talks than they offered.</li></ul>
         <p>It gives as many clubs as possible a speaker. After that it goes by the talk each club ranked highest, avoids anyone the club heard in the last four years, and shares the talks across the faculty.</p>
-        <p>If your spreadsheets are in Google Sheets, open each one, choose File, Download, Microsoft Excel, and add those three files here.</p></div></details>
-      ${r && r.data ? `<details ${open("issues")}><summary>Check the spreadsheets${issues.length ? ` (${plural(issues.length, "note")})` : ""}</summary><div class="in">${issues.length ? `<ul>${issues.map((i) => `<li><b>${esc(i.subject)}</b>: ${esc(i.message)} <span class="${i.severity === "error" ? "bad" : "q"}">${word[i.severity]}</span></li>`).join("")}</ul>` : "<p>The spreadsheets look clean.</p>"}</div></details>` : ""}
-      <details ${open("plan")}><summary>Match the clubs a different way</summary><div class="in"><div>${PLAN_ORDER.map((k) => { const p = plans && plans.find((x) => x.key === k); return `<label class="pick"><input type="radio" name="plan" value="${k}" ${state.opts.plan === k ? "checked" : ""}><b>${esc(Engine.MODES[k].label)}${p ? `<span class="q" style="font-weight:400">, ${p.summary.clubs_matched} clubs, ${p.summary.first_choice_lectures} with their 1st choice</span>` : ""}</b><span class="q">${esc(BLURB[k])}</span></label>`; }).join("")}</div></div></details>
-      <details ${open("prio")}><summary>Change what matters most</summary><div class="in"><label class="colpick"><span>Quick setting</span><select id="t-preset">${presetOptions(matchingPreset(lv))}</select></label>${prioSliders(lv)}
-        <div class="acts" style="margin:0"><button type="button" class="b g sm" id="t-reset" ${changedLevels().length ? "" : "disabled"}>Back to standard</button></div></div></details>
-      ${r && r.data ? `<details ${open("cols")}><summary>Pick the spreadsheet columns</summary><div class="in"><p>Only needed if a column's name changed and the matcher read the wrong one.</p>${FILES.map(([g, name]) => `<h3>${name}</h3><div class="colgrid">${Engine.COLUMN_SPEC[g].map((spec) => columnPicker(g, spec, r.data.columns[g][spec.field], r.data.headers[g])).join("")}</div>`).join("")}</div></details>` : ""}
-      <details ${open("save")}><summary>Save these options for next year</summary><div class="in"><div class="acts" style="margin:0"><button type="button" class="b g sm" id="save-settings">Save options to a file</button><button type="button" class="b g sm" id="load-settings">Load saved options</button>${ready() ? `<button type="button" class="b g sm" id="dl-csv">Download the matches as CSV</button>` : ""}</div></div></details></div>`;
+        <p>If your spreadsheets are in Google Sheets, open each one, choose File, Download, Microsoft Excel, and add those three files here.</p>`,
+      issues: () => (issues.length ? `<ul class="two">${issues.map((i) => `<li><b>${esc(i.subject)}</b>: ${esc(i.message)} <span class="${i.severity === "error" ? "bad" : "q"}">${word[i.severity]}</span></li>`).join("")}</ul>` : "<p>The spreadsheets look clean.</p>"),
+      prio: () => `<div class="quick"><label class="colpick"><span>Quick setting</span><select id="t-preset">${presetOptions(matchingPreset(lv))}</select></label><button type="button" class="b g" id="t-reset" ${changedLevels().length ? "" : "disabled"}>Back to standard</button></div><div class="seg">${PRIORITIES.map(([k, title]) => `<button type="button" data-group="${k}" aria-pressed="${state.group === k}">${title}</button>`).join("")}</div><div class="three">${prioSliders(lv, state.group)}</div>`,
+      cols: () => `<p>Only needed if a column's name changed and the matcher read the wrong one.</p><div class="seg">${FILES.map(([g, name]) => `<button type="button" data-colfile="${g}" aria-pressed="${state.colFile === g}">${name}</button>`).join("")}</div><div class="colgrid">${Engine.COLUMN_SPEC[state.colFile].map((spec) => columnPicker(state.colFile, spec, r.data.columns[state.colFile][spec.field], r.data.headers[state.colFile])).join("")}</div>`,
+      save: () => `<p>Your plan, what matters most and the columns, in one small file.</p><div class="acts"><button type="button" class="b g" id="save-settings">Save options to a file</button><button type="button" class="b g" id="load-settings">Load saved options</button>${ready() ? `<button type="button" class="b g" id="dl-csv">Download the matches as CSV</button>` : ""}</div>`,
+    }[state.topic]();
+    return `${back(state.before || "files", "Back")}${h1("Options and help")}
+      <div class="opt"><nav class="seg" aria-label="Options">${topics.map(([k, l]) => `<button type="button" data-topic="${k}" aria-pressed="${state.topic === k}">${l}</button>`).join("")}</nav><div class="in">${body}</div></div>`;
   }
 
-  const SCREENS = { files: screenFiles, gaps: screenGaps, club: screenClub, done: screenDone, all: screenAll, options: screenOptions };
-  const SHAPE = { files: "", gaps: "list", club: "", done: "mid", all: "list", options: "list" };
+  const SCREENS = { files: screenFiles, gaps: screenGaps, club: screenClub, done: screenDone, options: screenOptions };
+  const SHAPE = { files: "", gaps: "full gaps", club: "list", done: "full", options: "wide" };
   function render() {
     const s = $("#stage"), key = state.step + (state.step === "club" ? state.club : ""), moved = render.last !== undefined && render.last !== key;
     s.className = SHAPE[state.step];
     if (moved) $("#toast").hidden = true;
+    document.body.classList.toggle("fixed", state.step === "done" || state.step === "gaps");
     s.innerHTML = SCREENS[state.step]();
     $("#open-options").hidden = state.step === "options";
+    fill();
     wire(s);
     if (moved) { window.scrollTo(0, state.scroll && state.scroll[key] && render.back ? state.scroll[key] : 0); $("h1", s).focus({ preventScroll: true }); }
     render.last = key; render.back = false;
@@ -507,19 +703,22 @@ const SAMPLE_NAME = /*SAMPLE_NAME*/;
   function go(step, extra) {
     if (step !== "files" && step !== "options" && !ready()) return;
     state.scroll = Object.assign(state.scroll || {}, { [render.last]: window.scrollY });
-    render.back = (state.step === "club" && step !== "club") || state.step === "options";
+    render.back = state.step === "options";
     if (step === "options" && state.step !== "options") state.before = state.step;
     if (step !== "options" && state.step !== "options") state.note = "";
     Object.assign(state, extra, { step });
-    try { history.pushState({ step, club: state.club, from: state.from }, ""); } catch (e) { /* not allowed in this view */ }
+    try { history.pushState({ step, club: state.club, sel: state.sel }, ""); } catch (e) { /* not allowed in this view */ }
     render();
   }
   window.addEventListener("popstate", (e) => {
     const to = e.state || { step: "files" };
     if (to.step !== "files" && to.step !== "options" && !ready()) return;
-    if (to.step === "club" && !clubById(to.club)) return;
+    if ((to.step === "club" && !clubById(to.club)) || (to.sel && !clubById(to.sel))) return;
+    state.changing = false; state.page = 0;
     Object.assign(state, to); render.back = true; render();
   });
+  let sized;
+  window.addEventListener("resize", () => { clearTimeout(sized); sized = setTimeout(() => { if (state.step === "done" || state.step === "gaps") fill(); }, 120); });
 
   // What each problem means and what to do about it. The Excel file uses these words too.
   const PROBLEMS = {
@@ -548,10 +747,10 @@ const SAMPLE_NAME = /*SAMPLE_NAME*/;
     }).sort((a, b) => (b.n - a.n) || (a.prof.name < b.prof.name ? -1 : 1));
   }
 
-  const prioSliders = (lv) => PRIORITIES.map(([, title, items]) => `<div><h3>${title}</h3>${items.map(([k, label, summary, , explain]) => `<div class="prio">
+  const prioSliders = (lv, group) => PRIORITIES.filter(([k]) => k === group).map(([, , items]) => items.map(([k, label, summary, , explain]) => `<div class="prio">
       <label><span class="ph"><b>${esc(label)}</b><output class="${lv[k] === STANDARD_LEVELS[k] ? "" : "ch"}">${lv[k]}</output></span>
         <input type="range" min="0" max="4" step="1" value="${LEVELS.indexOf(lv[k])}" data-level="${k}" aria-label="${esc(label)}" aria-valuetext="${lv[k]}"></label>
-      <details class="what"><summary>${esc(summary)}</summary><p>${esc(explain)}</p></details></div>`).join("")}</div>`).join("");
+      <details class="what"><summary>${esc(summary)}</summary><p>${esc(explain)}</p></details></div>`).join("")).join("");
   function slide(x) {
     const l = LEVELS[+x.value], o = $("output", x.parentNode);
     o.textContent = l; o.className = l === STANDARD_LEVELS[x.dataset.level] ? "" : "ch"; x.setAttribute("aria-valuetext", l);
@@ -604,7 +803,7 @@ const SAMPLE_NAME = /*SAMPLE_NAME*/;
   const chooseFiles = () => $("#file-input").click();
   function clearFiles() {
     state.files = { club: null, prof: null, lecture: null };
-    Object.assign(state, { names: {}, counts: {}, usingSample: false, pins: [], hand: {}, touched: [], uploadMsg: null, note: "", saved: "", columns: { club: {}, prof: {}, lecture: {} } });
+    Object.assign(state, { names: {}, counts: {}, usingSample: false, pins: [], hand: {}, months: {}, touched: [], sel: null, filter: null, q: "", uploadMsg: null, note: "", saved: "", columns: { club: {}, prof: {}, lecture: {} } });
   }
   // Files just went in: straight on to the clubs without a speaker, or to the download if there are none.
   function filesIn() {
@@ -616,9 +815,9 @@ const SAMPLE_NAME = /*SAMPLE_NAME*/;
     $$("[data-go]", s).forEach((b) => b.onclick = () => go(b.dataset.go));
     $$("[data-choose]", s).forEach((b) => b.onclick = chooseFiles);
     wireClubs(s);
-    $$("[data-book]", s).forEach((b) => b.onclick = () => choose(state.club, b.dataset.book));
-    on("#show-all", () => { const n = $$(".card", s).length; state.all = true; render(); $$("[data-book]", s)[n].focus({ preventScroll: true }); });
-    on("#undo", () => leaveEmpty(state.club));
+    $$("[data-book]", s).forEach((b) => b.onclick = () => choose(state.step === "done" ? state.sel : state.club, b.dataset.book));
+    if (state.step !== "done") $$("[data-more]", s).forEach((b) => b.onclick = () => { state.page += Number(b.dataset.more); render(); });
+    on("#undo", () => leaveEmpty(state.step === "done" ? state.sel : state.club));
     on("#clear-files", () => { clearFiles(); rerun(); $("h1").focus({ preventScroll: true }); });
     on("[data-sample]", () => { clearFiles(); state.files = { club: SAMPLE.club, prof: SAMPLE.prof, lecture: SAMPLE.lecture }; state.usingSample = true; filesIn(); });
     on("#dl-xlsx", downloadXlsx);
@@ -626,20 +825,41 @@ const SAMPLE_NAME = /*SAMPLE_NAME*/;
     on("#t-reset", () => { state.opts.levels = Object.assign({}, STANDARD_LEVELS); rerun(); toast("Back to standard"); });
     on("#save-settings", () => saveSettings(state.opts.levels, state.columns));
     on("#load-settings", () => $("#settings-input").click());
-    $$("details[data-sect]", s).forEach((d) => d.ontoggle = () => { state.sect = Object.assign(state.sect || {}, { [d.dataset.sect]: d.open }); });
-    $$("input[name=plan]", s).forEach((r) => r.onchange = () => { state.opts.plan = r.value; rerun(); $(`input[value="${r.value}"]`).focus({ preventScroll: true }); toast(ready() ? "The clubs are matched again" : "Saved"); });
+    $$("[data-topic]", s).forEach((b) => b.onclick = () => { state.topic = b.dataset.topic; render(); $(`[data-topic="${state.topic}"]`).focus(); });
+    $$("[data-group]", s).forEach((b) => b.onclick = () => { state.group = b.dataset.group; render(); $(`[data-group="${state.group}"]`).focus(); });
+    $$("[data-colfile]", s).forEach((b) => b.onclick = () => { state.colFile = b.dataset.colfile; render(); $(`[data-colfile="${state.colFile}"]`).focus(); });
     const tr = $("#t-preset", s); if (tr) tr.onchange = () => { if (tr.value) { state.opts.levels = presetLevels(tr.value); rerun(); toast(ready() ? "The clubs are matched again" : "Saved"); } };
     $$("input[data-level]", s).forEach((x) => {
       x.oninput = () => slide(x);
       x.onchange = () => { state.opts.levels = Object.assign({}, state.opts.levels, { [x.dataset.level]: LEVELS[+x.value] }); rerun(); $(`input[data-level="${x.dataset.level}"]`).focus({ preventScroll: true }); };
     });
     bindColumnPickers(s, state.columns);
-    const q = $("#q", s);
-    if (q) q.oninput = () => { state.q = q.value; $("#rows").innerHTML = allRows(); wireClubs($("#rows")); };
-    if (state.step === "done") checkDownloads();
+    if (state.step === "done") wireResult(s);
+  }
+  function wireResult(s) {
+    const on = (q, fn) => { const x = $(q, s); if (x) x.onclick = fn; };
+    $$("[data-all]", s).forEach((b) => b.onclick = () => setFilter(null));
+    wireFilters(s);
+    $$("[data-pic]", s).forEach((b) => b.onclick = () => {
+      if (b.dataset.pic === "list") state.view = "list"; else { state.pic = b.dataset.pic; state.view = "pic"; }
+      state.sel = null; render(); const now = $(`[data-pic="${b.dataset.pic}"]`); now.focus({ preventScroll: true }); now.scrollIntoView({ block: "nearest", inline: "center" });
+    });
+    $$("input[name=plan]", s).forEach((r) => r.onchange = () => {
+      const was = new Map(R().grid.clubs.map((c) => [c.id, speakerName(c.id)]));
+      state.opts.plan = r.value; rerun(); $(`input[value="${r.value}"]`).focus({ preventScroll: true });
+      const n = R().grid.clubs.filter((c) => was.get(c.id) !== speakerName(c.id)).length;
+      toast(n ? `${plural(n, "club has", "clubs have")} a different speaker` : "Every club keeps its speaker");
+    });
+    $$("[data-more]", s).forEach((b) => b.onclick = () => { state.page += Number(b.dataset.more); render(); });
+    $$("[data-month]", s).forEach((b) => b.onclick = () => setMonth(state.sel, b.dataset.month));
+    on("[data-close]", () => { const id = state.sel; state.sel = null; state.note = ""; render(); const b = $$("[data-sel]").find((x) => x.dataset.sel === id); if (b) b.focus({ preventScroll: true }); });
+    on("#change", () => { state.changing = true; state.page = 0; state.note = ""; render(); $("#pane-t").focus({ preventScroll: true }); });
+    on("#keep", () => { state.changing = false; render(); $("#pane-t").focus({ preventScroll: true }); });
+    const q = $("#q", s); q.oninput = () => { state.q = q.value; PAGE.clubs = 0; fill(); };
+    checkDownloads();
   }
   function wireClubs(s) {
-    $$("[data-club]", s).forEach((b) => b.onclick = () => go("club", { club: b.dataset.club, from: state.step, all: false }));
+    $$("[data-club]", s).forEach((b) => b.onclick = () => go("club", { club: b.dataset.club, page: 0 }));
   }
   // A spreadsheet can be dropped anywhere on the page while the files screen is up.
   document.addEventListener("dragover", (e) => { e.preventDefault(); if (state.step === "files") $("#stage").classList.add("over"); });
@@ -703,7 +923,7 @@ const SAMPLE_NAME = /*SAMPLE_NAME*/;
       render(); return;
     }
     Object.assign(state.files, got);
-    Object.assign(state, { pins: [], hand: {}, touched: [], note: "", saved: "" });
+    Object.assign(state, { pins: [], hand: {}, months: {}, touched: [], sel: null, filter: null, note: "", saved: "" });
     state.uploadMsg = failed.length ? failed.join(" ") : unknown.length ? `Skipped ${unknown.join(", ")}: it isn't one of the three planning spreadsheets.` : null;
     // Replacing one file of a full set stays here, so the message and the Continue button are seen.
     if (had === 3 || state.uploadMsg) rerun(); else filesIn();
@@ -734,7 +954,7 @@ const SAMPLE_NAME = /*SAMPLE_NAME*/;
       const club = clubById(id), prof = profNamed(name);
       rows.push({
         "Club": club.name, "Club ID": club.id, "Region": club.region, "Size": club.size, "Engagement": club.engagement ?? "",
-        "Speaker": prof.name, "Title": titleOf(prof), "Suggested month": "Ask the club", "Months that work": `Speaker is free ${monthsText(prof.months)}`,
+        "Speaker": prof.name, "Title": titleOf(prof), "Suggested month": monthOf(id) || "Ask the club", "Months that work": `Speaker is free ${monthsText(prof.months)}`,
         "Talk": "Ask the club", "Club's choice": "", "Topic": "", "Format": "", "Why": `Chosen by you. ${SHORT[gapOf(id).reason] || gapOf(id).reason}.`,
         "Repeat speaker": r.grid.at(r.grid.clubs.indexOf(club), profIndex(prof)).repeat ? "Yes" : "", "Chosen by you": "Yes",
         "Speaker's events": `${eventsOf(prof) + handOf(prof)} of ${prof.max_events}`, "Match score": "", "Backup 1": "", "Backup 2": "", "Backup 3": "",
@@ -823,7 +1043,8 @@ const SAMPLE_NAME = /*SAMPLE_NAME*/;
       .concat(mine ? [["Speakers you chose for clubs that couldn't be matched", `${mine} (counted above; the other results are for the ${plan.matches.length} matched clubs)`]] : []));
     const settings = [["Plan", `${plan.label}: ${BLURB[plan.key] || plan.description}`], ["Quick setting", matchingPreset(state.opts.levels) || "Custom"],
       ...Object.entries(PRIORITY).map(([k, p]) => [p[1], state.opts.levels[k]]),
-      ["Speakers chosen by you", state.pins.map(([c, p]) => `${(R().grid.clubs.find((x) => x.id === c) || {}).name || c} → ${p}`).concat(Object.entries(state.hand).map(([c, p]) => `${clubById(c).name} → ${p}`)).join("; ") || "None"]];
+      ["Speakers chosen by you", state.pins.map(([c, p]) => `${(R().grid.clubs.find((x) => x.id === c) || {}).name || c} → ${p}`).concat(Object.entries(state.hand).map(([c, p]) => `${clubById(c).name} → ${p}`)).join("; ") || "None"],
+      ...(Object.keys(state.months).length ? [["Months chosen by you", Object.entries(state.months).map(([c, x]) => `${clubById(c).name} → ${x.month}`).join("; ")]] : [])];
     const sheets = [["Matches", matchRows()], ["Needs attention", unmatchedRows()], ["Faculty", facultyRows()], ["Plan comparison", comparisonRows()], ["Data check", issueRows()],
       ["Settings used", settings.map(([k, v]) => ({ "Setting": k, "Value": v }))]];
     const wide = new Set(["Talk", "Why", "What to do", "Clubs", "Note", "Months that work", "Free months", "Travel wishes", "Topic", "Try 1 note", "Try 2 note", "Try 3 note", "Value"]);

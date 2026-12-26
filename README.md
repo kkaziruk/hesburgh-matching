@@ -6,7 +6,7 @@
 
 This is the tool I built to match Notre Dame professors with the alumni clubs that want them to speak. Clubs rank the lectures they want, professors say when and how often they can travel, and it finds the set of matches that scores highest overall.
 
-![The clubs without a speaker in an invented season, with a button to choose one for each](ui/preview.png)
+![The result for an invented season: the list of clubs beside a map of the talks](ui/preview.png)
 
 Built by Kaza-Zack Kazirukanyo for the Notre Dame Alumni Association, whose staff have tested it. It started as a Data Structures project, which is kept in [`legacy/`](legacy).
 
@@ -85,16 +85,19 @@ Each screen asks for one thing:
    season** shows the rest without any files.
 2. **Deal with the clubs that have no speaker.** Choose one of the professors who still
    have room, or leave the club empty.
-3. **Download the Excel file.** It holds the matches, the clubs that need attention, each
+3. **See the result.** The list of clubs is on the left and a picture on the right: a map,
+   the months, which choice each club got, the professors, or the five plans side by side.
+   Choose a state, a month or a professor and the list shows only those clubs. Choose a
+   club to see why it got its speaker, move the month or change the speaker.
+4. **Download the Excel file.** It holds the matches, the clubs that need attention, each
    speaker's load, a comparison of every plan, a data check and the settings used.
-   **See all clubs** shows why each one got its speaker, and lets you send someone else.
 
-A speaker chosen for a club that sent no request form has no agreed month or talk yet, so
-the file says "Ask the club" for both.
+A speaker chosen for a club that sent no request form has no agreed talk yet, so the file
+says "Ask the club" for it, and for the month until one is chosen.
 
-**Options and help**, at the foot of the page, holds everything else: the five plans, the
-11 priorities, notes on the spreadsheets, the column picker, and saving the options for next
-year. The page comes in navy and in white.
+**Options and help**, at the foot of the page, holds the rest: the 11 priorities, notes on
+the spreadsheets, the column picker, and saving the options for next year. The page comes
+in navy and in white.
 
 The page is `web/index.html`; `make page` also copies it to `docs/index.html`, which GitHub Pages serves (Settings → Pages → Deploy from branch → main, /docs). Files are read inside the browser and never uploaded,
 and the only season in the page is the invented one from `examples/`. The JavaScript in `web/engine.js` is a
