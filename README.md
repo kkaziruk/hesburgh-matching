@@ -6,7 +6,7 @@ Every year Notre Dame's Alumni Association sends faculty to speak at alumni club
 
 ![Four views of the staff app](ui/preview.png)
 
-Built by Zack Kazirukanyo with the Notre Dame Alumni Association. It started as a Data Structures project, which is kept in [`legacy/`](legacy). Claude wrote much of the current engine and pages under Zack's direction.
+Built by Zack Kazirukanyo for the Notre Dame Alumni Association, whose staff have tested it. It started as a Data Structures project, which is kept in [`legacy/`](legacy). Claude wrote much of the current engine and pages under Zack's direction.
 
 ## What makes it hard
 

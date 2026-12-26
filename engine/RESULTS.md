@@ -74,5 +74,5 @@ Clubs placed approximately (please check): Hanover Township (taken as Luzerne Co
 
 ## Decisions
 
-- 2026-10-15: Zack asked for the best matches that serve as many clubs as possible and make people happiest. That became the Recommended plan, which is now the default. Associate titles were lowered.
-- 2026-10-15: Zack asked for travel wishes to count ("you don't want someone who is all big city being sent to Kansas"). They are now a soft preference on every plan, with the `travel_bonus` dial. The Region column is no longer used.
+- 2026-10-15: The goal was set as the best matches that serve as many clubs as possible and make people happiest. That became the Recommended plan, which is now the default. Associate titles were lowered.
+- 2026-10-15: Travel wishes now count ("you don't want someone who is all big city being sent to Kansas"). They are now a soft preference on every plan, with the `travel_bonus` dial. The Region column is no longer used.
