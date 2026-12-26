@@ -1,3 +1,5 @@
+![Hesburgh matching decides which professor speaks at which alumni club](docs/header.png)
+
 # Hesburgh Lecture matching
 
 Every year Notre Dame's Alumni Association sends faculty to speak at alumni clubs. Clubs rank the lectures they want and say which months they are free. Professors say what they will speak on, when, how often and where they would like to go. This program turns three messy spreadsheets into several complete schedules, side by side, and explains every match.
