@@ -1,421 +1,423 @@
-<title>Hesburgh Lecture Matcher</title>
+<title>Hesburgh Lecture Matching</title>
+<meta name="claude:search" content="A tool that matches Notre Dame professors with alumni clubs for a season of lectures. Staff add three spreadsheets, compare five plans, review every club's speaker on a twelve-month calendar sheet, and download an Excel plan. White, navy and gold, with a map of talks flown out of South Bend.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=Public+Sans:wght@400;500;600;700&display=swap">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..112,400..800&display=swap">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <style>
-/* Layout: a landing page that compares the plans, then a guided five-step tool. Navy header, a step bar under it, and one step on screen at a time with Back and Next at the bottom. */
+/* The season on one sheet. White paper, Notre Dame navy, and gold for one thing only: the month a talk is booked for.
+   Red marks clubs that still need someone. One header carries the five steps, one bar at the bottom carries Back and Next. */
 :root {
-  --bg: #f4f5f8;
-  --card: #ffffff;
-  --text: #14233c;
-  --text-2: #586379;
-  --line: #dde2ea;
-  --navy: #0c2340;
-  --navy-2: #1a3a66;
-  --on-navy: #ffffff;
-  --on-navy-2: #b9c4d8;
-  --gold: #c99700;
-  --gold-text: #7f6000;
-  --gold-soft: #fbf3dc;
-  --gold-line: #ecd9a1;
-  --good: #1d7a4a;
-  --good-soft: #e3f3ea;
-  --warn: #93560a;
-  --warn-soft: #fcefdc;
-  --bad: #b02a22;
-  --bad-soft: #fae3e0;
-  --shadow: 0 1px 2px rgba(12, 35, 64, .06), 0 6px 18px rgba(12, 35, 64, .06);
-  --serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
-  --sans: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --bg: #ffffff; --text: #0c2340; --text-2: #55617a; --line: #dbe0e8; --rule: #0c2340;
+  --navy: #0c2340; --navy-2: #1c3d68; --navy-3: #2f527f; --on-navy: #ffffff; --on-navy-2: #b7c4d9;
+  --gold: #c99700; --gold-soft: #f7e7b4; --free: #e8edf4; --on-gold: #0c2340;
+  --bad: #b3261e; --tint: #f4f6f9;
+  --land: #1a3a63; --coast: #0c2340; --arc: #93b0d8;
+  --font: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0b1322; --card: #131d31; --text: #e9eef7; --text-2: #a1acc0; --line: #283550;
-    --navy: #08172e; --navy-2: #23477a; --on-navy: #ffffff; --on-navy-2: #a9b6cc;
-    --gold: #e0b443; --gold-text: #e9c460; --gold-soft: #2e2711; --gold-line: #5a4a1c;
-    --good: #72d39e; --good-soft: #143022; --warn: #f1b866; --warn-soft: #36280f; --bad: #ff8e85; --bad-soft: #3a1c1a;
-    --shadow: 0 1px 2px rgba(0, 0, 0, .35); color-scheme: dark;
+    --bg: #081120; --text: #edf1f8; --text-2: #a3b0c5; --line: #22314a; --rule: #7f92b0;
+    --navy: #11284a; --navy-2: #1f4070; --navy-3: #385d8f;
+    --gold: #dcae2c; --gold-soft: #5a4a18; --free: #1c2b43; --bad: #ff938a; --tint: #0f1b2f;
+    --land: #1f4070; --coast: #11284a; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0b1322; --card: #131d31; --text: #e9eef7; --text-2: #a1acc0; --line: #283550;
-  --navy: #08172e; --navy-2: #23477a; --on-navy: #ffffff; --on-navy-2: #a9b6cc;
-  --gold: #e0b443; --gold-text: #e9c460; --gold-soft: #2e2711; --gold-line: #5a4a1c;
-  --good: #72d39e; --good-soft: #143022; --warn: #f1b866; --warn-soft: #36280f; --bad: #ff8e85; --bad-soft: #3a1c1a;
-  --shadow: 0 1px 2px rgba(0, 0, 0, .35); color-scheme: dark;
+  --bg: #081120; --text: #edf1f8; --text-2: #a3b0c5; --line: #22314a; --rule: #7f92b0;
+  --navy: #11284a; --navy-2: #1f4070; --navy-3: #385d8f;
+  --gold: #dcae2c; --gold-soft: #5a4a18; --free: #1c2b43; --bad: #ff938a; --tint: #0f1b2f;
+  --land: #1f4070; --coast: #11284a; color-scheme: dark;
 }
-* { box-sizing: border-box; }
+* { box-sizing: border-box; min-width: 0; }
 html, body { height: 100%; }
-body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 15px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 var(--font); font-variant-numeric: tabular-nums; }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
-h1, h2, h3 { font-family: var(--serif); font-weight: 600; margin: 0; text-wrap: balance; letter-spacing: -0.005em; }
-p { margin: 0; }
-.muted { color: var(--text-2); }
-.small { font-size: 13px; }
+h1, h2, h3, p { margin: 0; }
+h1, h2 { font-stretch: 110%; font-weight: 700; line-height: 1.08; text-wrap: balance; letter-spacing: -.01em; }
+h1 { font-size: clamp(27px, 2.6vw, 36px); }
+h2 { font-size: 22px; }
+h3 { font-size: 16px; font-weight: 700; }
 [hidden] { display: none !important; }
+.muted, .sub { color: var(--text-2); }
+.sub, .small { font-size: 14px; line-height: 1.4; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pad { padding-left: max(32px, env(safe-area-inset-left, 0px)); padding-right: max(32px, env(safe-area-inset-right, 0px)); }
 
-/* ---------- frame ---------- */
-.app { height: 100%; display: grid; grid-template-rows: auto auto 1fr; }
-.pad { padding-left: max(28px, env(safe-area-inset-left, 0px)); padding-right: max(28px, env(safe-area-inset-right, 0px)); }
-.head { background: var(--navy); color: var(--on-navy); display: flex; align-items: center; gap: 16px; padding-block: 14px; }
-.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.brand svg { flex: none; }
-.brand b { display: block; font-family: var(--serif); font-size: 19px; font-weight: 600; line-height: 1.2; }
-.brand span { display: block; font-size: 13px; color: var(--on-navy-2); }
-.head .spacer { flex: 1; }
-.head-btn { display: inline-flex; align-items: center; gap: 7px; border: 1px solid rgba(255, 255, 255, .25); background: transparent; color: var(--on-navy); border-radius: 8px; padding: 7px 13px; font-weight: 600; font-size: 14px; white-space: nowrap; }
-.head-btn:hover { background: rgba(255, 255, 255, .08); }
+/* ---------- header, with the five steps in it ---------- */
+.app { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.head { background: var(--navy); color: var(--on-navy); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 40px; align-items: stretch; }
+.brand { border: 0; background: none; padding: 0; text-align: left; font-size: 17px; font-weight: 700; font-stretch: 110%; line-height: 1.15; }
+.steps { display: flex; gap: clamp(16px, 2.2vw, 36px); }
+.step { border: 0; border-bottom: 4px solid transparent; background: none; padding: 13px 0 9px; text-align: left; color: var(--on-navy-2); white-space: nowrap; }
+.step b { display: block; font-size: 15px; font-weight: 650; line-height: 1.25; }
+.step small { display: block; font-size: 13px; line-height: 1.3; }
+.step:hover:not(:disabled) b { color: var(--on-navy); }
+.step[aria-current="step"] { border-color: var(--on-navy); color: var(--on-navy); }
+.step:disabled { cursor: default; }
+.step:disabled b { font-weight: 500; }
+.tools-r { display: flex; gap: 22px; align-items: center; }
+.head-btn { border: 0; background: none; color: var(--on-navy); padding: 10px 0; font-size: 15px; font-weight: 600; white-space: nowrap; }
+.head-btn:hover, .brand:hover { text-decoration: underline; text-underline-offset: 4px; }
 
-.steps { background: var(--card); border-bottom: 1px solid var(--line); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.step { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; align-items: center; text-align: left; border: 0; border-bottom: 3px solid transparent; background: none; padding: 14px 16px 12px; min-width: 0; }
-.step:hover { background: var(--bg); }
-.step .num { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; border: 2px solid var(--line); color: var(--text-2); background: var(--card); }
-.step .what { display: block; font-weight: 700; font-size: 15px; }
-.step .hint { display: block; font-size: 12.5px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.step[aria-current="step"] { border-bottom-color: var(--gold); }
-.step[aria-current="step"] .num { background: var(--navy); border-color: var(--navy); color: var(--on-navy); }
-.step.done .num { background: var(--good); border-color: var(--good); color: var(--card); }
-.step:disabled { cursor: default; opacity: .55; }
-.step:disabled:hover { background: none; }
+.stage { overflow: auto; position: relative; }
+.page { max-width: 1376px; margin: 0 auto; padding-block: 34px 48px; display: grid; gap: 28px; }
+.top { display: flex; justify-content: space-between; align-items: end; gap: 16px 40px; flex-wrap: wrap; }
+.top p, .muted, .sub { text-wrap: pretty; }
+.top p { margin-top: 8px; max-width: 72ch; color: var(--text-2); }
+.foot { border-top: 1px solid var(--line); background: var(--bg); display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-block: 12px max(12px, env(safe-area-inset-bottom, 0px)); }
 
-.stage { min-height: 0; overflow: auto; padding-block: 22px 0; }
-.stage-inner { max-width: 1240px; margin: 0 auto; display: grid; gap: 18px; min-height: 100%; grid-template-rows: auto 1fr auto; }
-.intro { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: start; background: var(--gold-soft); border: 1px solid var(--gold-line); border-radius: 12px; padding: 14px 18px; }
-.intro .i { width: 26px; height: 26px; border-radius: 50%; background: var(--gold); color: #0c2340; display: grid; place-items: center; font-weight: 800; font-family: var(--serif); }
-.intro h1 { font-size: 22px; line-height: 1.25; }
-.intro p { margin-top: 4px; max-width: 90ch; }
-.foot { position: sticky; bottom: 0; display: flex; justify-content: space-between; gap: 12px; align-items: center; padding-block: 14px max(16px, env(safe-area-inset-bottom, 0px)); background: linear-gradient(to bottom, transparent, var(--bg) 30%); }
-
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 9px; padding: 10px 18px; font-weight: 600; font-size: 15px; white-space: nowrap; box-shadow: var(--shadow); }
-.btn:hover { border-color: var(--text-2); }
+/* ---------- controls ---------- */
+.btn { display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid var(--navy-3); background: transparent; color: var(--text); border-radius: 3px; padding: 10px 18px; min-height: 44px; font-weight: 650; font-size: 15px; line-height: 1.2; white-space: nowrap; }
+.btn:hover:not(:disabled) { background: var(--tint); }
 .btn.primary { background: var(--navy); border-color: var(--navy); color: var(--on-navy); }
-.btn.primary:hover { background: var(--navy-2); }
-.btn.small { padding: 6px 12px; font-size: 13.5px; }
-.btn:disabled { opacity: .45; cursor: default; }
-.link { border: 0; background: none; padding: 0; font-weight: 600; color: var(--navy-2); text-decoration: underline; text-underline-offset: 3px; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .link { color: var(--gold-text); } }
-:root[data-theme="dark"] .link { color: var(--gold-text); }
+.btn.primary:hover:not(:disabled) { background: var(--navy-2); border-color: var(--navy-2); }
+.btn:disabled { opacity: .4; cursor: default; }
+.on-navy { background: var(--navy); color: var(--on-navy); --text: #ffffff; --text-2: var(--on-navy-2); --line: var(--navy-2); --tint: var(--navy-2); --rule: var(--navy-3); --bad: #ffb0a8; }
+.on-navy .btn { border-color: var(--on-navy-2); color: #fff; }
+.on-navy .btn.primary { background: #fff; border-color: #fff; color: #0c2340; }
+.on-navy .btn.primary:hover { background: #dfe7f2; }
+.link { border: 0; background: none; padding: 0; font-weight: 650; color: inherit; text-decoration: underline; text-underline-offset: 3px; text-align: left; }
+.seg { display: inline-flex; border: 1.5px solid var(--navy-3); border-radius: 3px; overflow: hidden; }
+.seg button { border: 0; background: none; padding: 8px 14px; min-height: 41px; font-weight: 600; font-size: 14px; white-space: nowrap; }
+.seg button + button { border-left: 1.5px solid var(--navy-3); }
+.seg button[aria-pressed="true"] { background: var(--navy); color: var(--on-navy); }
+.search, .colpick select, .wide-select { border: 1.5px solid var(--navy-3); border-radius: 3px; background: var(--bg); color: var(--text); padding: 9px 12px; min-height: 44px; font-size: 16px; }
+.note { font-weight: 650; font-size: 14px; }
+.note.bad, .bad { color: var(--bad); }
+.banner { border-left: 0; padding: 14px 18px; background: var(--tint); font-weight: 600; }
+.banner.err { color: var(--bad); }
+details > summary { cursor: pointer; }
 
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); min-width: 0; }
-.card-h { padding: 14px 18px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.card-h h2 { font-size: 18px; }
-.card-b { padding: 18px; }
-.tag { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 600; padding: 2px 10px; border-radius: 999px; white-space: nowrap; }
-.tag.good { background: var(--good-soft); color: var(--good); }
-.tag.warn { background: var(--warn-soft); color: var(--warn); }
-.tag.bad { background: var(--bad-soft); color: var(--bad); }
-.tag.gold { background: var(--gold-soft); color: var(--gold-text); }
-.tag.plain { border: 1px solid var(--line); color: var(--text-2); }
+/* ---------- home ---------- */
+.home-top { min-height: min(660px, calc(100vh - 66px)); display: grid; align-items: center; overflow: hidden; }
+.home-grid { max-width: 1376px; width: 100%; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 24px 48px; align-items: center; padding-block: 36px; }
+.home-top h1 { font-size: clamp(34px, 4.1vw, 58px); font-stretch: 108%; line-height: 1.02; }
+.home-top p { margin-top: 20px; font-size: 18px; color: var(--on-navy-2); max-width: 44ch; }
+.cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+.cta .btn { min-height: 52px; padding-inline: 24px; font-size: 17px; }
+.home-top .small { margin-top: 16px; font-size: 15px; }
+.made { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 20px 48px; align-items: start; padding-block: 20px 28px; }
+.made p { margin-top: 12px; color: var(--text-2); max-width: 48ch; }
+.made .cal { margin-top: 0; }
+.made .outcome { margin-top: 18px; font-size: 20px; line-height: 1.35; color: var(--text); max-width: none; }
 
-/* ---------- step 1 ---------- */
-.upload { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
-.drop { border: 2px dashed var(--line); border-radius: 12px; padding: 34px 20px; display: grid; gap: 10px; justify-items: center; text-align: center; background: var(--card); transition: border-color .15s, background .15s; }
-.drop.over { border-color: var(--gold); background: var(--gold-soft); }
-.drop svg { color: var(--navy-2); }
-.drop strong { font-family: var(--serif); font-size: 21px; font-weight: 600; }
-.checklist { display: grid; }
-.need { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
-.need:last-child { border-bottom: 0; }
-.need .dot { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-size: 14px; font-weight: 700; color: var(--text-2); }
-.need.ok .dot { background: var(--good); border-color: var(--good); color: var(--card); }
-.need b { display: block; }
-.need .status { font-size: 13px; margin-top: 2px; color: var(--text-2); }
-.need.ok .status { color: var(--good); font-weight: 600; }
-.howto { display: grid; gap: 6px; font-size: 14px; }
-.howto ol { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
-.banner { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; justify-content: space-between; padding: 14px 18px; border-radius: 12px; background: var(--good-soft); color: var(--good); font-weight: 600; }
-.banner.err { background: var(--bad-soft); color: var(--bad); }
+.credit { max-width: 1376px; margin: 0 auto; border-top: 1px solid var(--line); padding-block: 20px 32px; font-size: 15px; color: var(--text-2); }
+.credit a { color: var(--text); font-weight: 650; text-underline-offset: 3px; }
 
-/* ---------- step 2 ---------- */
-.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-.stat { padding: 10px 16px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; align-items: center; }
-.stat b { grid-column: 2; grid-row: 1 / span 2; }
-.stat b { font-family: var(--serif); font-size: 28px; font-weight: 600; line-height: 1.1; }
-.stat b small { font-size: 17px; color: var(--text-2); font-weight: 600; }
-.stat span { font-size: 13.5px; color: var(--text-2); }
-.stat .link { font-size: 13.5px; justify-self: start; }
-.review { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 18px; min-height: 0; align-items: start; }
-.listcard { display: grid; grid-template-rows: auto minmax(0, 1fr); max-height: calc(100vh - 480px); min-height: 340px; }
-.tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--line); }
-.search { flex: 1 1 200px; min-width: 0; padding: 9px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); }
-.seg { display: inline-grid; grid-auto-flow: column; border: 1px solid var(--line); border-radius: 9px; padding: 3px; background: var(--bg); }
-.seg button { border: 0; background: none; border-radius: 6px; padding: 6px 12px; font-weight: 600; font-size: 13.5px; color: var(--text-2); white-space: nowrap; }
-.seg button[aria-pressed="true"] { background: var(--card); color: var(--text); box-shadow: var(--shadow); }
-.scroll { overflow: auto; min-height: 0; }
-#detail { max-height: calc(100vh - 480px); min-height: 340px; overflow: auto; }
-.list { width: 100%; border-collapse: collapse; }
-.list th { position: sticky; top: 0; background: var(--card); text-align: left; font-size: 12.5px; font-weight: 600; color: var(--text-2); padding: 9px 14px; border-bottom: 1px solid var(--line); z-index: 1; }
-.list td { padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
-.list tr.row { cursor: pointer; }
-.list tr.row:hover td { background: var(--bg); }
-.list tr.row[aria-selected="true"] td { background: var(--gold-soft); }
-.list tr.row[aria-selected="true"] td:first-child { box-shadow: inset 4px 0 0 var(--gold); }
-.who { font-weight: 600; }
-.sub { font-size: 13px; color: var(--text-2); }
-.detail { display: grid; gap: 20px; }
-.detail .lead { font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--gold-text); }
-.detail h2 { font-size: 26px; line-height: 1.2; }
-.reasons { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.reasons li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; }
-.reasons .ic { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 800; background: var(--good-soft); color: var(--good); }
-.reasons .ic.w { background: var(--warn-soft); color: var(--warn); }
-.sec { display: grid; gap: 10px; }
-.sec h3 { font-family: var(--sans); font-size: 14px; font-weight: 700; }
-.cal { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; }
-.cal div { border: 1px solid var(--line); border-radius: 6px; text-align: center; padding: 6px 0 5px; font-size: 12px; color: var(--text-2); }
-.cal div.club { border-color: var(--text-2); }
-.cal div.both { background: var(--gold); border-color: var(--gold); color: #0c2340; font-weight: 700; }
-.cal-key { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12.5px; color: var(--text-2); }
-.cal-key i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; border: 1px solid var(--line); margin-right: 6px; vertical-align: -1px; }
-.cal-key i.club { border-color: var(--text-2); }
-.cal-key i.both { background: var(--gold); border-color: var(--gold); }
-.quote { border-left: 3px solid var(--gold); padding: 2px 0 2px 12px; color: var(--text-2); }
-.options { display: grid; gap: 10px; }
-.option { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 14px; align-items: center; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; }
-.option .nm { font-weight: 600; }
-.keep { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 10px; background: var(--bg); font-weight: 600; cursor: pointer; }
-.keep input { width: 18px; height: 18px; accent-color: var(--navy-2); flex: none; }
-details.more summary { cursor: pointer; font-weight: 600; color: var(--text-2); font-size: 14px; }
-details.more[open] summary { margin-bottom: 10px; }
-.math { width: 100%; border-collapse: collapse; font-size: 14px; }
-.math td { padding: 5px 0; border-bottom: 1px dashed var(--line); }
-.math td:last-child { text-align: right; }
-.math tr.total td { border-bottom: 0; border-top: 2px solid var(--text); font-weight: 700; padding-top: 8px; }
-.load { display: flex; gap: 4px; }
-.load i { width: 18px; height: 8px; border-radius: 3px; border: 1px solid var(--text-2); }
-.load i.on { background: var(--gold); border-color: var(--gold); }
-
-/* ---------- step 3 ---------- */
-.fixes { display: grid; gap: 16px; }
-.group-list { display: flex; flex-wrap: wrap; gap: 8px; }
-.group-list span { border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; font-size: 14px; background: var(--bg); }
-.todo-steps { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 4px; }
-.problem { display: grid; gap: 10px; padding: 16px 18px; border-top: 1px solid var(--line); }
-.notes { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 14px; }
-
-/* ---------- step 4 ---------- */
-.dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
-.dl .card-b { display: grid; gap: 12px; align-content: start; }
-.dl ul { margin: 0; padding-left: 20px; display: grid; gap: 3px; }
-.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 18px; font-size: 14px; margin: 0; }
-.facts dt { color: var(--text-2); }
-.facts dd { margin: 0; font-weight: 600; }
-
-/* ---------- overlays ---------- */
-.overlay { position: fixed; inset: 0; background: rgba(8, 16, 30, .5); display: grid; place-items: center; padding: 20px; z-index: 20; }
-.modal { background: var(--card); border-radius: 14px; box-shadow: 0 20px 60px rgba(0, 0, 0, .3); width: min(720px, 100%); max-height: calc(100% - 20px); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; }
-.modal-h { padding: 18px 22px 14px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 12px; align-items: start; }
-.modal-h h2 { font-size: 22px; }
-.modal-b { padding: 18px 22px; overflow: auto; display: grid; gap: 22px; }
-.modal-f { padding: 14px 22px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.x { border: 0; background: none; font-size: 26px; line-height: 1; color: var(--text-2); padding: 0 4px; }
-.q { display: grid; gap: 8px; }
-.q > b { font-size: 15px; }
-.radio { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
-.radio:has(input:checked) { border-color: var(--navy-2); background: var(--bg); }
-.radio input { margin: 3px 0 0; accent-color: var(--navy-2); }
-.radio span b { display: block; font-weight: 600; }
-.sliders { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.sliders label { display: grid; gap: 4px; font-weight: 600; font-size: 14px; }
-.sliders output { font-weight: 600; color: var(--gold-text); font-size: 13px; }
-input[type="range"] { width: 100%; accent-color: var(--navy-2); }
-.help-sec { display: grid; gap: 8px; }
-.help-sec h3 { font-size: 18px; }
-.help-sec ol, .help-sec ul { margin: 0; padding-left: 20px; display: grid; gap: 5px; }
-.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); background: var(--navy); color: var(--on-navy); padding: 11px 18px; border-radius: 10px; font-weight: 600; box-shadow: var(--shadow); z-index: 30; max-width: calc(100% - 32px); }
-
-/* ---------- small screens ---------- */
-@media (max-width: 900px) {
-  .pad { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-  .step { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; gap: 4px; padding: 10px 4px; }
-  .step .hint { display: none; }
-  .step .what { font-size: 12.5px; }
-  .upload, .review, .dl { grid-template-columns: minmax(0, 1fr); }
-  .listcard { max-height: 60vh; }
-  #detail { max-height: none; min-height: 0; overflow: visible; }
-  .brand span { display: none; }
-  .head-btn .lbl { display: none; }
+/* ---------- map: talks flown out of South Bend ---------- */
+.map svg { width: 100%; height: auto; display: block; overflow: visible; }
+.map .st { fill: var(--land); stroke: var(--coast); stroke-width: 1; }
+.map .arc path { fill: none; stroke: var(--arc); stroke-width: 1.3; }
+.map .arc .dot { fill: var(--arc); }
+.map .arc .hit { fill: transparent; cursor: pointer; }
+.map .arc.dim { opacity: .16; }
+.map .arc.lit path { stroke: var(--gold); stroke-width: 2.4; }
+.map .arc.lit .dot { fill: var(--gold); }
+.map .hub { fill: #fff; }
+.map text { fill: #fff; font: 650 15px var(--font); paint-order: stroke; stroke: var(--coast); stroke-width: 5px; stroke-linejoin: round; }
+.map-read { min-height: 24px; font-size: 15px; color: var(--on-navy-2); margin-top: 6px !important; max-width: none !important; }
+.map-read b { color: #fff; }
+@media (prefers-reduced-motion: no-preference) {
+  .map.fly .arc path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: fly .9s cubic-bezier(.3, .1, .2, 1) forwards; animation-delay: calc(var(--i) * 18ms); }
+  @keyframes fly { to { stroke-dashoffset: 0; } }
 }
-@media (max-width: 560px) {
-  .stats { gap: 8px; }
-  .stats { grid-template-columns: minmax(0, 1fr); }
-  .sliders { grid-template-columns: minmax(0, 1fr); }
-  .cal div { font-size: 10px; }
-  .intro { grid-template-columns: minmax(0, 1fr); }
-  .intro .i { display: none; }
+
+/* ---------- months ---------- */
+.cal { display: grid; grid-template-columns: 76px repeat(12, minmax(0, 1fr)); gap: 3px; align-items: center; font-size: 13px; }
+.cal span { text-align: center; color: var(--text-2); }
+.cal span.l { text-align: left; font-size: 14px; }
+.cal i { height: 28px; background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+.cal i.f { background: var(--navy-3); box-shadow: none; }
+.on-navy .cal i.f { background: #8ea9cd; }
+.cal i.b { background: var(--gold-soft); box-shadow: none; }
+.on-navy .cal i.b { background: #e9d38f; }
+.cal i.g, .on-navy .cal i.g { background: var(--gold); box-shadow: none; }
+.cal .tall { height: 36px; }
+
+/* ---------- step 1: files ---------- */
+.tray { border: 2px solid var(--navy-3); transition: background .15s; }
+.tray.over { background: var(--gold-soft); }
+.slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.slot { padding: 26px 26px 24px; display: grid; gap: 6px; align-content: start; min-height: 210px; grid-template-rows: auto auto 1fr; }
+.slot + .slot { border-left: 1.5px solid var(--line); }
+.slot h2 { font-size: 21px; }
+.slot .got { align-self: end; font-size: 15px; font-weight: 650; }
+.slot .got b { display: block; font-size: 40px; line-height: 1; font-stretch: 110%; font-weight: 700; }
+.slot .got small { display: block; font-weight: 400; font-size: 14px; color: var(--text-2); overflow-wrap: anywhere; margin-top: 4px; }
+.slot .need { align-self: end; color: var(--text-2); font-size: 15px; }
+.tray-b { border-top: 1.5px solid var(--line); padding: 20px 26px; display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; }
+.tray-b p { flex: 1 1 260px; }
+.under { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 48px; }
+.under ol { margin: 8px 0 0; padding-left: 20px; }
+.under h3 + p { margin-top: 8px; }
+
+/* ---------- step 2: plans ---------- */
+.plans { position: relative; width: 100%; border-collapse: collapse; }
+.plans th { text-align: right; font-size: 14px; font-weight: 600; color: var(--text-2); vertical-align: bottom; padding: 0 16px 10px 0; line-height: 1.25; border-bottom: 2px solid var(--rule); width: 10.5%; }
+.plans th:first-child { width: auto; text-align: left; }
+.plans td { border-bottom: 1px solid var(--line); padding: 18px 16px 18px 0; text-align: right; font-size: 24px; font-weight: 500; vertical-align: middle; }
+.plans td:first-child { text-align: left; padding-left: 18px; font-size: 16px; font-weight: 400; }
+.plans th:first-child { padding-left: 18px; }
+.plans td.win { font-weight: 750; }
+.plans td.win::before { content: "★"; font-size: 14px; margin-right: 6px; vertical-align: 3px; }
+.plans td.same { color: var(--text-2); }
+.plans small { font-size: 14px; font-weight: 400; color: var(--text-2); }
+.plans .pl { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 0 12px; cursor: pointer; }
+.plans .pl input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: #fff; }
+.plans .pl b { font-size: 19px; font-weight: 700; font-stretch: 106%; line-height: 1.25; }
+.plans .pl .sub { grid-column: 2; max-width: 54ch; margin-top: 3px; }
+.plans.pick tbody tr { cursor: pointer; }
+.plans.pick tbody tr:hover td { background: var(--tint); }
+.plans.pick tr.cur td, .plans.pick tr.cur:hover td { background: var(--navy); color: #fff; border-color: var(--navy); }
+.plans tr.cur :is(.sub, small) { color: var(--on-navy-2); }
+.plans.look .pl { grid-template-columns: minmax(0, 1fr); cursor: default; }
+.plans.look .pl .sub { grid-column: 1; }
+.plans.look td:first-child, .plans.look th:first-child { padding-left: 0; }
+.why { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 12px 48px; }
+.why ul { margin: 0; padding: 0; list-style: none; }
+.why li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.why li:first-child { padding-top: 0; }
+.why li > b { display: block; }
+
+/* ---------- step 3: the season sheet ---------- */
+.split { height: 100%; display: grid; grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr) clamp(360px, 31vw, 470px); }
+.sheet { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); padding-top: 26px; }
+.sheet-h { display: grid; gap: 16px; padding-bottom: 14px; }
+.sheet-h p { margin-top: 6px; }
+.tools { display: flex; flex-wrap: wrap; gap: 10px; }
+.search { flex: 1 1 200px; max-width: 340px; }
+.rows { overflow: auto; position: relative; padding-bottom: 32px; }
+.row { position: relative; display: grid; grid-template-columns: minmax(110px, 3.4fr) minmax(150px, 5fr) minmax(300px, 9fr); align-items: stretch; width: 100%; border: 0; border-bottom: 1px solid var(--line); background: none; padding: 0; text-align: left; line-height: 1.25; }
+.row.h { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 2px solid var(--rule); font-size: 13px; font-weight: 600; color: var(--text-2); padding-block: 6px; }
+.row > span { padding: 8px 12px 8px 0; align-self: center; }
+.row b { font-weight: 650; display: block; }
+.row small { display: block; font-size: 13.5px; color: var(--text-2); }
+button.row:hover { background: var(--tint); }
+button.row[aria-pressed="true"] { background: var(--navy); color: #fff; }
+button.row[aria-pressed="true"] small { color: var(--on-navy-2); }
+button.row[aria-pressed="true"] > span:first-child, button.row:hover > span:first-child { padding-left: 12px; }
+.row > .yr { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); padding: 0; align-self: stretch; }
+.yr i, .yr em { border-left: 1px solid var(--line); font-style: normal; text-align: center; }
+.yr em { border: 0; }
+.yr .c { background: var(--free); }
+.yr .s { background: var(--gold-soft); }
+.yr .g { background: var(--gold); }
+button.row[aria-pressed="true"] .yr i { border-color: var(--navy-2); }
+button.row[aria-pressed="true"] .yr .c { background: var(--navy-3); }
+button.row[aria-pressed="true"] .yr .s { background: #e9d38f; }
+.row.open b, .row.open .why-not { color: var(--bad); }
+.row > .why-not { grid-column: 2 / -1; font-size: 14.5px; }
+.sec-h { margin: 28px 0 8px; }
+.key { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13.5px; color: var(--text-2); }
+.key i { display: inline-block; width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; box-shadow: inset 0 0 0 1px var(--line); }
+.key .c { background: var(--free); } .key .s { background: var(--gold-soft); } .key .g { background: var(--gold); }
+.pips { display: flex; gap: 3px; margin-top: 5px; }
+.pips i { width: 16px; height: 7px; box-shadow: inset 0 0 0 1.5px var(--navy-3); }
+.pips i.on { background: var(--navy-3); }
+button.row[aria-pressed="true"] .pips i { box-shadow: inset 0 0 0 1.5px var(--on-navy-2); }
+button.row[aria-pressed="true"] .pips i.on { background: var(--on-navy-2); }
+
+.detail { overflow: auto; padding: 28px 32px 36px; display: grid; gap: 24px; align-content: start; }
+.detail h2 { font-size: 31px; }
+.detail .for { font-size: 16px; color: var(--on-navy-2); margin-bottom: 4px; }
+.detail .talk { font-size: 19px; line-height: 1.3; margin-top: 8px; }
+.detail .sec { border-top: 1px solid var(--navy-3); padding-top: 16px; display: grid; gap: 10px; }
+.shut { display: none; justify-self: start; }
+.reasons { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.reasons li.w { color: var(--bad); font-weight: 600; }
+.quote { font-size: 17px; }
+.quote::before { content: "“"; } .quote::after { content: "”"; }
+.option { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.option:last-child { border-bottom: 0; }
+.option .nm { font-weight: 650; }
+.option .btn { padding: 8px 14px; font-size: 14px; }
+.options { margin-top: -8px; }
+.keep { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; cursor: pointer; font-weight: 600; }
+.keep input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: #fff; }
+.more summary { font-weight: 600; }
+.math { width: 100%; border-collapse: collapse; font-size: 14.5px; margin-top: 10px; }
+.math td { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.math td:last-child { text-align: right; white-space: nowrap; padding-left: 12px; }
+.math .total td { font-weight: 700; border-bottom: 0; }
+.notes { margin: 0; padding-left: 18px; }
+
+/* ---------- step 4: clubs without a speaker ---------- */
+.reason { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 20px 48px; border-top: 2px solid var(--rule); padding-top: 20px; align-items: start; }
+.reason .n { font-size: 56px; line-height: .95; font-weight: 700; font-stretch: 110%; color: var(--bad); }
+.reason h2 { margin-top: 8px; }
+.reason ol { margin: 14px 0 0; padding-left: 20px; display: grid; gap: 8px; }
+.problem { border-bottom: 1px solid var(--line); }
+.problem > summary { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr) auto 14px; gap: 14px; align-items: baseline; padding: 12px 0; }
+.problem > summary::-webkit-details-marker { display: none; }
+.problem > summary::after { content: "+"; font-size: 20px; line-height: 1; font-weight: 500; }
+.problem[open] > summary::after { content: "–"; }
+.problem > summary b { font-size: 17px; }
+.problem .in { padding: 0 0 14px 20px; }
+.problem .options { margin-top: 0; }
+.issues { list-style: none; margin: 16px 0 0; padding: 0; }
+.issues li { padding: 10px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; }
+.issues .sub { grid-column: 1; }
+
+/* ---------- step 5: final plan ---------- */
+.dlbtns { display: flex; flex-wrap: wrap; gap: 10px; }
+.figs { position: sticky; top: 0; z-index: 3; background: var(--bg); border-block: 2px solid var(--rule); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; }
+.figs > div { padding: 12px 16px 12px 0; }
+.figs dt { font-size: 14px; color: var(--text-2); line-height: 1.25; }
+.figs dd { margin: 0; font-size: 34px; line-height: 1.1; font-weight: 700; font-stretch: 108%; }
+.figs small { font-size: 16px; font-weight: 500; color: var(--text-2); font-stretch: 100%; }
+.d { font-size: 15px; font-weight: 700; margin-left: 8px; white-space: nowrap; font-stretch: 100%; }
+.d.bad { color: var(--bad); }
+.season { display: grid; grid-template-columns: minmax(0, 1fr) 380px; }
+.season .map { padding: 24px 12px 20px 28px; }
+.season .prog { border-left: 1px solid var(--navy-2); position: relative; }
+.season .prog > div { position: absolute; inset: 0; overflow: auto; padding: 20px 28px; }
+.prog h3 { font-size: 20px; font-stretch: 108%; margin: 20px 0 4px; }
+.prog h3:first-child { margin-top: 0; }
+.prog li { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--navy-2); line-height: 1.3; }
+.prog ul { list-style: none; margin: 0; padding: 0; }
+.mbar { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; margin-bottom: 16px; }
+.season svg { max-height: max(300px, calc(100vh - 560px)); }
+.mbar button { border: 0; background: none; color: var(--on-navy-2); padding: 0; display: grid; grid-template-rows: 52px auto; font-size: 13.5px; line-height: 1.6; }
+.mbar .v { display: flex; flex-direction: column; justify-content: end; }
+.mbar .v i { background: var(--arc); min-height: 2px; }
+.mbar button:hover .v i { background: #fff; }
+.mbar button[aria-pressed="true"] { color: #fff; font-weight: 700; }
+.mbar button[aria-pressed="true"] .v i { background: var(--gold); }
+.tune-h { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: end; justify-content: space-between; }
+.tune-h .colpick { flex: 0 1 220px; }
+.tune-h > div:first-child { flex: 1 1 320px; }
+.tune-h p { margin-top: 6px; }
+.tune { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 48px; }
+.tune h3 { padding-bottom: 8px; border-bottom: 2px solid var(--rule); }
+.prio { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.prio label { display: block; }
+.prio .ph { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.prio output { font-size: 14px; color: var(--text-2); }
+.prio output.ch { color: var(--text); font-weight: 700; }
+.prio input { width: 100%; height: 30px; margin: 0; accent-color: var(--navy-3); }
+.prio .what { font-size: 14px; color: var(--text-2); }
+.prio .what p { margin-top: 6px; }
+.duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 48px; }
+.bars { margin-top: 14px; }
+.bar-row { display: grid; grid-template-columns: minmax(90px, 180px) minmax(0, 1fr) 3ch; gap: 12px; align-items: center; font-size: 15px; padding: 4px 0; }
+.bar-t { height: 16px; } .bar-t i { display: block; height: 100%; background: var(--navy-3); }
+.bar-v { text-align: right; font-weight: 650; }
+
+/* ---------- settings, help, toast ---------- */
+.overlay { position: fixed; inset: 0; background: rgba(4, 12, 26, .6); display: grid; justify-items: end; z-index: 20; }
+.modal { background: var(--bg); width: min(620px, 100%); height: 100%; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; overflow: hidden; }
+.modal-h { padding: 26px 30px 16px; display: flex; justify-content: space-between; gap: 16px; align-items: start; }
+.modal-h h2 { font-size: 28px; }
+.modal-h p { margin-top: 6px; }
+.modal-tabs { margin: 0 30px 8px; justify-self: start; }
+.modal-b { grid-row: 3; padding: 14px 30px 28px; overflow: auto; display: grid; gap: 26px; align-content: start; }
+.modal-f { grid-row: 4; padding: 14px 30px max(14px, env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.modal-f > .primary { margin-left: auto; }
+.modal-f > span { display: flex; gap: 8px; flex-wrap: wrap; }
+.modal-f .btn { padding-inline: 14px; }
+.x { border: 0; background: none; font-size: 30px; line-height: 1; width: 44px; height: 44px; margin: -6px -10px 0 0; }
+.q { display: grid; gap: 6px; }
+.q > h3 { border-bottom: 2px solid var(--rule); padding-bottom: 6px; }
+.help-sec { display: grid; gap: 10px; }
+.help-sec h3 { font-size: 19px; }
+.help-sec ol, .help-sec ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+.colgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; margin-top: 12px; }
+.colpick { display: grid; gap: 5px; font-size: 14px; font-weight: 600; align-content: end; }
+.colpick select { width: 100%; font-weight: 400; }
+.colpick.multi { grid-column: 1 / -1; border: 1.5px solid var(--line); padding: 8px 14px 12px; margin: 0; }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-weight: 400; }
+.colsec { border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+.ask { border: 2px solid var(--bad); padding: 22px 26px; display: grid; gap: 12px; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(12px, env(safe-area-inset-bottom, 0px)); background: var(--navy); color: #fff; padding: 12px 20px; border-radius: 3px; font-weight: 600; z-index: 30; max-width: calc(100% - 32px); box-shadow: 0 0 0 1.5px var(--navy-3); }
+
+/* ---------- narrower screens ---------- */
+@media (max-width: 1240px) {
+  .head { grid-template-columns: minmax(0, 1fr) auto; gap: 0 24px; }
+  .brand { padding-top: 12px; }
+  .yr em { font-size: 12px; }
+  .steps { grid-column: 1 / -1; grid-row: 2; justify-content: space-between; }
+  .season { grid-template-columns: minmax(0, 1fr) 320px; }
+  .tune { gap: 28px; }
+}
+@media (max-width: 900px) {
+  .pad { padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: max(18px, env(safe-area-inset-right, 0px)); }
+  .toast { bottom: calc(82px + env(safe-area-inset-bottom, 0px)); width: max-content; }
+  .page { padding-block: 24px 32px; gap: 24px; }
+  .home-top { min-height: 0; }
+  .home-grid, .made, .why, .reason, .under, .duo, .tune, .season { grid-template-columns: minmax(0, 1fr); }
+  .home-grid { padding-block: 32px 24px; }
+  .split { height: auto; grid-template-rows: auto; grid-template-columns: minmax(0, 1fr); }
+  .sheet { display: block; }
+  .rows { overflow: visible; }
+  .row.h { position: static; }
+  .detail { display: none; }
+  .detail.show { display: grid; position: fixed; inset: 0; z-index: 15; padding: max(18px, env(safe-area-inset-top, 0px)) 20px 40px; }
+  .shut { display: inline-flex; }
+  .season .prog { border-left: 0; border-top: 1px solid var(--navy-2); }
+  .season .prog > div { position: static; max-height: 420px; }
+  .season .map { padding: 20px 16px; }
+  .tray, .slot { min-height: 0; }
+}
+@media (max-width: 760px) {
+  .slots { grid-template-columns: minmax(0, 1fr); }
+  .slot { padding: 16px 18px; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 16px; }
+  .slot .sub { grid-column: 1; }
+  .slot .got, .slot .need { grid-column: 2; grid-row: 1 / span 2; text-align: right; align-self: center; max-width: 130px; }
+  .slot .got b { font-size: 30px; }
+  .slot + .slot { border-left: 0; border-top: 1.5px solid var(--line); }
+  .tray-b { padding: 18px; }
+  .step small { display: none; }
+  .brand { font-size: 15px; white-space: nowrap; }
+  .head-btn { font-size: 14px; }
+  .steps { gap: 6px; }
+  .step { flex: 1; white-space: normal; padding-block: 8px 6px; }
+  .step b { font-size: 13px; line-height: 1.15; }
+  .tools-r { gap: 16px; }
+  .plans, .plans tbody { display: block; }
+  .plans thead { display: none; }
+  .plans tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 1px solid var(--line); padding-block: 14px; }
+  .plans.pick tr { padding-inline: 14px; margin-inline: -14px; }
+  .plans.pick tr.cur { background: var(--navy); }
+  .plans td, .plans.look td { border: 0; padding: 8px 8px 0 0 !important; text-align: left; font-size: 21px; line-height: 1.2; }
+  .plans td:first-child { grid-column: 1 / -1; padding: 0 !important; }
+  .plans td[data-l]::after { content: attr(data-l); display: block; font-size: 13px; font-weight: 400; opacity: .8; }
+  .plans.pick tbody tr:hover td { background: none; }
+  .row { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); padding-block: 8px 10px; }
+  .row > span { padding-block: 2px 6px; align-self: start; }
+  .row > .yr { grid-column: 1 / -1; min-height: 16px; }
+  .row.h > span:not(.yr) { display: none; }
+  .row.h { padding-block: 6px 4px; }
+  .row.h .yr em { font-size: 13px; }
+  .yr em { font-size: 0; } .yr em::first-letter { font-size: 13px; }
+  .figs { grid-template-columns: repeat(2, minmax(0, 1fr)); position: static; }
+  .mbar button { font-size: 13px; } .mbar .t { display: block; font-size: 0; } .mbar .t::first-letter { font-size: 13px; }
+  .colgrid { grid-template-columns: minmax(0, 1fr); }
+  .cal { grid-template-columns: 62px repeat(12, minmax(0, 1fr)); gap: 2px; }
+  .modal-h, .modal-b, .modal-f { padding-inline: 20px; }
+  .modal-tabs { margin-inline: 20px; }
   .option { grid-template-columns: minmax(0, 1fr); }
   .option .btn { justify-self: start; }
 }
-
-/* ---------- plan, priorities, columns ---------- */
-.modal.wide { width: min(820px, 100%); }
-.modal-tabs { margin: 12px 22px 0; justify-self: start; }
-.modal { grid-template-rows: auto auto minmax(0, 1fr) auto; }
-.nums { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: 13px; font-weight: 600; color: var(--navy-2); }
-.why { border: 1px solid var(--gold-line); background: var(--gold-soft); border-radius: 10px; padding: 12px 14px; font-size: 14px; }
-.why ul { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px; }
-.prios { display: grid; gap: 10px; }
-.prio { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 4px; }
-.prio-h { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; }
-.prio-h b { display: block; font-weight: 600; }
-.prio select, .colpick select { padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; }
-details.what summary { cursor: pointer; font-size: 13px; color: var(--gold-text); font-weight: 600; }
-details.what p { margin: 6px 0 0; font-size: 14px; color: var(--text-2); }
-.colgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
-.colpick { display: grid; gap: 4px; font-size: 14px; font-weight: 600; min-width: 0; }
-.colpick select { width: 100%; font-weight: 400; }
-.colpick.multi { grid-column: 1 / -1; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 0; }
-.colpick.multi .checks { display: flex; flex-wrap: wrap; gap: 4px 14px; font-weight: 400; }
-details.colsec { border-top: 1px solid var(--line); padding-top: 10px; }
-.plans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-details.problem > summary { cursor: pointer; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; list-style: none; }
-details.problem > summary::-webkit-details-marker { display: none; }
-details.problem > summary::before { content: "▸"; color: var(--text-2); margin-right: -4px; }
-details.problem[open] > summary::before { content: "▾"; }
-details.problem > summary > span:first-child { flex: 1; min-width: 0; }
-.problem { padding: 12px 18px; }
-@media (max-width: 700px) { .plans { grid-template-columns: minmax(0, 1fr); } }
-.cal div.pick { box-shadow: inset 0 0 0 2px var(--navy); }
-.cal-key i.pick { box-shadow: inset 0 0 0 2px var(--navy); }
-@media (max-width: 560px) { .colgrid { grid-template-columns: minmax(0, 1fr); } .prio-h { grid-template-columns: minmax(0, 1fr); } }
-/* ---------- landing page ---------- */
-.steps { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.brand-btn { border: 0; background: none; color: inherit; padding: 0; text-align: left; cursor: pointer; border-radius: 8px; }
-.stage-inner.home { grid-template-rows: auto auto; align-content: start; padding-bottom: 28px; }
-.hero { background: var(--card); border: 1px solid var(--line); border-top: 4px solid var(--gold); border-radius: 12px; box-shadow: var(--shadow); padding: 22px 28px; display: grid; gap: 12px; }
-.kicker { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--gold-text); }
-.hero h1 { font-size: clamp(26px, 3vw, 34px); line-height: 1.15; }
-.hero > p { max-width: 70ch; color: var(--text-2); font-size: 16px; }
-.hero-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-top: 4px; }
-.hero-steps > div { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; display: grid; grid-template-columns: 26px minmax(0, 1fr); column-gap: 10px; align-content: start; background: var(--bg); }
-.hero-steps .num { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; background: var(--navy); color: var(--on-navy); grid-row: span 2; }
-.hero-steps .sub { font-size: 12.5px; }
-.hero-cta { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 4px; }
-.btn.big { padding: 13px 26px; font-size: 16.5px; }
-.plist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; }
-
-/* ---------- plan comparison ---------- */
-.ctable-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
-.ctable { border-collapse: collapse; width: 100%; font-size: 14px; }
-.ctable th, .ctable td { padding: 9px 12px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
-.ctable thead th { font-family: var(--serif); font-size: 15px; font-weight: 600; vertical-align: bottom; background: var(--bg); }
-.ctable thead th .tag { display: flex; width: max-content; margin: 4px 0 0 auto; }
-.ctable tbody th { text-align: left; font-weight: 600; color: var(--text-2); white-space: normal; min-width: 180px; }
-.ctable tbody tr:last-child > * { border-bottom: 0; }
-.ctable .rec { background: var(--gold-soft); }
-.ctable td.win { font-weight: 700; color: var(--text); }
-.ctable td small { color: var(--text-2); font-weight: 400; }
-.star { color: var(--gold); margin-right: 4px; }
-.pcards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.pcard { position: relative; display: grid; gap: 6px; align-content: start; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; cursor: pointer; box-shadow: var(--shadow); }
-.pcard:hover { border-color: var(--text-2); }
-.pcard input { position: absolute; top: 16px; right: 16px; accent-color: var(--navy); width: 18px; height: 18px; margin: 0; }
-.pcard:has(input:checked) { border-color: var(--navy); box-shadow: inset 0 0 0 1px var(--navy), var(--shadow); }
-.pcard.rec { border-top: 3px solid var(--gold); }
-.pcard-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-right: 26px; }
-.pcard-h b { font-family: var(--serif); font-size: 17px; font-weight: 600; }
-.pcard .sub { font-size: 13.5px; color: var(--text-2); }
-.best { font-size: 13px; color: var(--gold-text); }
-.pnums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 14px; border-top: 1px solid var(--line); padding-top: 8px; margin-top: 2px; }
-.pnums > span { display: grid; font-size: 12.5px; line-height: 1.3; }
-.pnums > span b { font-size: 15px; }
-.pnums em { font-style: normal; color: var(--text-2); }
-.pnums b { white-space: nowrap; }
-.pnums .win b { color: var(--gold-text); }
-.d { font-size: 12px; font-weight: 700; margin-left: 5px; font-family: var(--sans); }
-.d.good { color: var(--good); }
-.d.bad { color: var(--bad); }
-
-/* ---------- bar charts ---------- */
-.charts2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.bars { display: grid; gap: 7px; }
-.bar-row { display: grid; grid-template-columns: minmax(80px, 170px) minmax(0, 1fr) 3ch; gap: 10px; align-items: center; font-size: 13.5px; }
-.bar-l { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); }
-.bar-t { height: 14px; display: block; }
-.bar-t i { display: block; height: 100%; min-width: 3px; background: var(--navy-2); border-radius: 0 4px 4px 0; }
-.bar-row.hi .bar-t i { background: var(--gold); }
-.bar-row.hi .bar-l { color: var(--text); font-weight: 700; }
-.bar-v { text-align: right; font-weight: 600; }
-
-/* ---------- final plan ---------- */
-.results { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 18px; align-items: start; }
-.tweak { position: sticky; top: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); max-height: calc(100vh - 250px); }
-.tweak-b { overflow: auto; display: grid; gap: 12px; align-content: start; }
-details.tgroup { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
-details.tgroup > summary { cursor: pointer; font-weight: 700; }
-details.tgroup[open] { display: grid; gap: 8px; }
-details.tgroup .prio-h { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-details.tgroup .prio-h select { justify-self: start; }
-.tweak-io { display: flex; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 12px; }
-.res-main { display: grid; gap: 14px; min-width: 0; align-content: start; }
-.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.kpis .stat b { font-size: 24px; }
-.chart-b { min-height: 230px; }
-.dlrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 18px; align-items: center; }
-.dlrow #dl-note { grid-column: 1 / -1; }
-.dlbtns { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.dlcard { border-top: 3px solid var(--gold); }
-.wide-select { width: 100%; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); }
-table.issues { width: 100%; border-collapse: collapse; }
-table.issues td { padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
-
-@media (max-width: 1100px) {
-  .pcards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 900px) {
-  .results { grid-template-columns: minmax(0, 1fr); }
-  .tweak { position: static; max-height: none; }
-  .res-main { order: -1; }
-  .hero-steps { grid-template-columns: minmax(0, 1fr); }
-  .hero { padding: 20px 18px; }
-}
-@media (max-width: 700px) {
-  .pcards, .charts2, .plist { grid-template-columns: minmax(0, 1fr); }
-  .dlrow { grid-template-columns: minmax(0, 1fr); }
-  .kpis .stat b { font-size: 20px; }
-}
-/* ---------- map ---------- */
-:root { --map0: #eef1f6; --map1: #bccbe2; --map2: #a9bedb; --map3: #6f8fbd; --map4: #34588f; --map5: #0c2340; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --map0: #1a2539; --map1: #1f3556; --map2: #2b4f80; --map3: #4573b0; --map4: #7aa3db; --map5: #b9d0f0; } }
-:root[data-theme="dark"] { --map0: #1a2539; --map1: #1f3556; --map2: #2b4f80; --map3: #4573b0; --map4: #7aa3db; --map5: #b9d0f0; }
-.usmap { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 18px; align-items: start; }
-.usmap-svg svg { width: 100%; height: auto; display: block; }
-path.st { stroke: var(--card); stroke-width: 1; stroke-linejoin: round; }
-path.st:hover { stroke: var(--gold); stroke-width: 2.5; }
-.st.s0 { fill: var(--map0); } .st.s1 { fill: var(--map1); } .st.s2 { fill: var(--map2); } .st.s3 { fill: var(--map3); } .st.s4 { fill: var(--map4); } .st.s5 { fill: var(--map5); }
-i.st { display: inline-block; width: 16px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
-i.st.s1 { background: var(--map1); } i.st.s2 { background: var(--map2); } i.st.s3 { background: var(--map3); } i.st.s4 { background: var(--map4); } i.st.s5 { background: var(--map5); }
-.usmap-side { display: grid; gap: 14px; font-size: 13.5px; }
-.usmap-read { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-height: 64px; background: var(--bg); }
-.usmap-legend > div { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; }
-@media (max-width: 700px) { .usmap { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media print { .head, .foot, .toast { display: none; } .app, .stage { display: block; height: auto; overflow: visible; } }
 </style>
 
 <div class="app">
   <header class="head pad">
-    <button type="button" class="brand brand-btn" id="go-home" aria-label="Home: what this tool does">
-      <svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true">
-        <rect x="1" y="1" width="36" height="36" rx="9" fill="#c99700"/>
-        <path d="M12 26V12M12 19h7M19 12v14M24 12v14h5" stroke="#0c2340" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-      <div><b>Hesburgh Lecture Matcher</b><span>Pairs faculty speakers with alumni clubs</span></div>
-    </button>
-    <div class="spacer"></div>
-    <button type="button" class="head-btn" id="open-settings" aria-label="Matching settings">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
-      <span class="lbl">Settings</span></button>
-    <button type="button" class="head-btn" id="open-help" aria-label="How this works">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.9.7c0 1.7-2.4 2-2.4 3.8M12 17h.01"/></svg>
-      <span class="lbl">How this works</span></button>
+    <button type="button" class="brand" id="go-home" aria-label="Hesburgh Lecture Matching, home">Hesburgh Lecture Matching</button>
+    <nav class="steps" id="steps" aria-label="Steps"></nav>
+    <div class="tools-r">
+      <button type="button" class="head-btn" id="open-settings">Settings</button>
+      <button type="button" class="head-btn" id="open-help">Help</button>
+    </div>
   </header>
-  <nav class="steps" id="steps" aria-label="Steps"></nav>
-  <main class="stage pad" id="stage"></main>
+  <main class="stage" id="stage"></main>
+  <footer class="foot pad" id="foot" hidden></footer>
 </div>
 <input id="file-input" type="file" accept=".csv,.xlsx,.xlsm,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden>
 <input id="settings-input" type="file" accept=".json,application/json" hidden>
@@ -427,6 +429,7 @@ i.st.s1 { background: var(--map1); } i.st.s2 { background: var(--map2); } i.st.s
 </script>
 <script>
 const SAMPLE = /*SAMPLE*/;
+const SAMPLE_NAME = /*SAMPLE_NAME*/;
 </script>
 <script>
 (function () {
@@ -436,17 +439,17 @@ const SAMPLE = /*SAMPLE*/;
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const MONTHS = Engine.MONTHS;
   const FILES = [
-    ["club", "Club requests", "The alumni club request form, one row per club (usually called club_info)."],
-    ["prof", "Faculty responses", "The faculty survey, one row per professor (usually called prof_info)."],
-    ["lecture", "Lecture list", "The list of lectures and who gives them (usually called lecture_info)."],
+    ["club", "Club requests", "One row per club, usually called club_info."],
+    ["prof", "Faculty responses", "One row per professor, usually called prof_info."],
+    ["lecture", "Lecture list", "Each lecture and who gives it, usually called lecture_info."],
   ];
   const FILE_NAME = Object.fromEntries(FILES.map(([k, n]) => [k, n]));
   const STEPS = [
-    ["upload", "Add files", "The three spreadsheets"],
-    ["plan", "Choose a plan", "Compare the outcomes"],
-    ["review", "Review matches", "Check each club's speaker"],
-    ["fix", "Fix problems", "Clubs without a speaker"],
-    ["results", "Final plan", "Fine-tune and download"],
+    ["upload", "Add files"],
+    ["plan", "Choose a plan"],
+    ["review", "Review matches"],
+    ["fix", "Fix problems"],
+    ["results", "Final plan"],
   ];
 
   // Priorities in plain words: five levels instead of raw numbers.
@@ -525,7 +528,7 @@ const SAMPLE = /*SAMPLE*/;
     files: { club: null, prof: null, lecture: null }, names: {}, usingSample: false, columns: { club: {}, prof: {}, lecture: {} },
     opts: { plan: PLAN_ORDER.includes(saved.plan) ? saved.plan : DEFAULTS.plan, levels: Object.assign({}, STANDARD_LEVELS, saved.levels || {}) },
     pins: [], step: "home", view: "clubs", q: "", sel: null, selProf: null, result: null, uploadMsg: null,
-    setTab: "prio", planView: "cards", issueView: "all", resTab: "month", example: null,
+    setTab: "prio", issueView: "all", example: null, sort: "name", mo: null, open: false, fixClub: null,
   };
 
   const weightsFrom = (levels) => Object.fromEntries(Object.entries(PRIORITY).map(([k, p]) => [k, p[3][Math.max(0, LEVELS.indexOf(levels[k]))]]));
@@ -602,15 +605,15 @@ const SAMPLE = /*SAMPLE*/;
     if (!r.base) r.base = Engine.runPlans(r.data, weightsFrom(STANDARD_LEVELS), [state.opts.plan], []).plans[state.opts.plan];
     return r.base;
   }
-  // Plans for the landing page: the files already added, or this year's files as an example.
+  // Plans for the landing page: the files already added, or the sample season.
   function examplePlans() {
-    if (ready()) return { plans: allPlans(), source: state.usingSample ? "this year's 2026 files" : "your files" };
+    if (ready()) return { plans: allPlans(), source: state.usingSample ? SAMPLE_NAME : "your files" };
     if (typeof SAMPLE === "undefined" || !SAMPLE) return null;
     if (!state.example) {
       const run = Engine.runPlans(Engine.loadInputs(SAMPLE), weightsFrom(STANDARD_LEVELS), PLAN_ORDER, []);
       state.example = PLAN_ORDER.map((k) => run.plans[k]);
     }
-    return { plans: state.example, source: "this year's 2026 files" };
+    return { plans: state.example, source: SAMPLE_NAME };
   }
 
   function pin(clubId, prof) {
@@ -624,50 +627,54 @@ const SAMPLE = /*SAMPLE*/;
   }
 
   // ======================================================== frame
+  // The line under each step says where things stand, so the header doubles as a status line.
+  function stepStatus(k) {
+    const have = FILES.filter(([f]) => state.files[f]).length;
+    if (k === "upload") return `${have} of 3 added`;
+    if (!ready()) return "Needs the files";
+    const s = R().plan.summary;
+    return { plan: R().plan.label, review: `${s.clubs_matched} of ${s.clubs_total} matched`, fix: s.clubs_unmatched ? `${plural(s.clubs_unmatched, "club")} to help` : "Nothing to fix", results: "Ready to download" }[k];
+  }
   function renderSteps() {
     const nav = $("#steps");
-    nav.hidden = state.step === "home";
-    if (nav.hidden) return;
-    const order = STEPS.map((s) => s[0]);
-    const cur = order.indexOf(state.step);
-    nav.innerHTML = STEPS.map(([k, what, hint], i) => {
-      const done = i < cur && ready();
-      const locked = i > 0 && !ready();
-      return `<button type="button" class="step ${done ? "done" : ""}" data-step="${k}" ${state.step === k ? 'aria-current="step"' : ""} ${locked ? "disabled" : ""}>
-        <span class="num">${done ? "✓" : i + 1}</span><span style="min-width:0"><span class="what">${what}</span><span class="hint">${hint}</span></span></button>`;
-    }).join("");
+    nav.innerHTML = STEPS.map(([k, what], i) => `<button type="button" class="step" data-step="${k}" ${state.step === k ? 'aria-current="step"' : ""} ${i > 0 && !ready() ? "disabled" : ""}><b>${i + 1}. ${what}</b><small>${esc(stepStatus(k))}</small></button>`).join("");
     $$("[data-step]", nav).forEach((b) => b.onclick = () => go(b.dataset.step));
   }
 
   function go(step) {
     if (step !== "upload" && step !== "home" && !ready()) return;
-    state.step = step;
+    state.step = step; state.open = false;
     render();
     $("#stage").scrollTop = 0;
   }
 
-  function frame(title, body, intro, back, next) {
-    return `<div class="stage-inner">
-      <div class="intro"><span class="i" aria-hidden="true">i</span><div><h1>${title}</h1><p>${intro}</p></div></div>
-      <div style="display:grid;gap:18px;align-content:start;min-width:0">${body}</div>
-      <div class="foot">${back ? `<button class="btn" type="button" data-go="${back[0]}">← ${back[1]}</button>` : "<span></span>"}
-        ${next ? `<button class="btn primary" type="button" data-go="${next[0]}" ${next[2] ? "disabled" : ""}>${next[1]} →</button>` : "<span></span>"}</div>
-    </div>`;
+  // Back and Next live in one bar under the page.
+  function setFoot(back, next) {
+    const f = $("#foot");
+    f.hidden = !back && !next;
+    f.innerHTML = `${back ? `<button class="btn" type="button" data-go="${back[0]}">${back[1]}</button>` : "<span></span>"}
+      ${next ? `<button class="btn primary" type="button" data-go="${next[0]}" ${next[2] ? "disabled" : ""}>${next[1]}</button>` : ""}`;
+    $$("[data-go]", f).forEach((b) => b.onclick = () => go(b.dataset.go));
+  }
+  function page(title, intro, body, side) {
+    return `<div class="pad"><div class="page"><div class="top"><div><h1>${title}</h1>${intro ? `<p>${intro}</p>` : ""}</div>${side || ""}</div>${body}</div></div>`;
   }
 
   function render() {
     renderSteps();
-    const s = $("#stage");
+    const s = $("#stage"), same = render.last === state.step;
+    const kept = same ? ["#stage", "#rows", "#detail", "#prog"].map((q) => [q, ($(q) || {}).scrollTop || 0]) : [];
     s.innerHTML = { home: pageHome, upload: stepUpload, plan: stepPlan, review: stepReview, fix: stepFix, results: stepResults }[state.step]();
     wire(s);
+    for (const [q, top] of kept) if ($(q)) $(q).scrollTop = top;
+    render.last = state.step;
   }
 
   // ======================================================== charts (one series, labelled bars)
-  function bars(items, opts = {}) {
+  function bars(items) {
     if (!items.length) return `<p class="muted small">Nothing to show yet.</p>`;
     const max = Math.max(1, ...items.map((x) => x.value));
-    return `<div class="bars">${items.map((x) => `<div class="bar-row${x.hi ? " hi" : ""}" title="${esc(x.label)}: ${x.value}${opts.unit ? " " + opts.unit : ""}">
-      <span class="bar-l">${esc(x.label)}</span><span class="bar-t"><i style="width:${(100 * x.value / max).toFixed(1)}%"></i></span><span class="bar-v">${x.value}</span></div>`).join("")}</div>`;
+    return `<div class="bars">${items.map((x) => `<div class="bar-row"><span>${esc(x.label)}</span><span class="bar-t"><i style="width:${(100 * x.value / max).toFixed(1)}%"></i></span><span class="bar-v">${x.value}</span></div>`).join("")}</div>`;
   }
   const countsOf = (values, order) => {
     const c = new Map();
@@ -676,56 +683,51 @@ const SAMPLE = /*SAMPLE*/;
     return keys.map((k) => ({ label: k, value: c.get(k) }));
   };
 
-  // ======================================================== map: talks by state
+  // ======================================================== map: talks flown out of South Bend
   // Clubs are placed with the engine's location table (engine/geo_data.py), since the Region column doesn't follow geography.
   const US_STATES = /*STATES*/;
-  const STATE_BY_NAME = {};
-  for (const name of Object.keys(US_STATES)) STATE_BY_NAME[name.toLowerCase()] = name;
-  function clubPlace(name) {
-    const loc = Engine.clubLocation(name);
-    if (!loc) return { unknown: name };
-    const full = loc[0] === "DC" ? "District of Columbia" : Engine.STATE_NAMES[loc[0]];
-    return full && STATE_BY_NAME[full.toLowerCase()] ? { state: STATE_BY_NAME[full.toLowerCase()] } : { abroad: name };
+  // The state outlines use the Albers USA projection on a 975 x 610 sheet; this puts a city on the same sheet.
+  const project = (() => {
+    const r = Math.PI / 180, a = Math.sin(29.5 * r), n = (a + Math.sin(45.5 * r)) / 2, c = Math.cos(29.5 * r) ** 2 + 2 * n * a;
+    const raw = (lat, lon) => { const q = Math.sqrt(c - 2 * n * Math.sin(lat * r)) / n, t = n * lon * r; return [q * Math.sin(t), -q * Math.cos(t)]; };
+    const [x0, y0] = raw(38.7, -0.6);
+    return (lat, lon) => { const [x, y] = raw(lat, lon + 96); return [487.5 + 1300 * (x - x0), 305 - 1300 * (y - y0)]; };
+  })();
+  const SOUTH_BEND = project(41.68, -86.25);
+  function stateMiddle(name) {
+    const nums = (US_STATES[name].match(/-?\d+(\.\d+)?/g) || []).map(Number), xs = nums.filter((_, i) => i % 2 === 0), ys = nums.filter((_, i) => i % 2);
+    return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
   }
-
-  function mapChart(ms) {
-    const by = {}, abroad = [], unknown = [];
-    for (const m of ms) {
-      const c = m.pair.club, p = clubPlace(c.name);
-      if (p.state) (by[p.state] = by[p.state] || []).push(c.name);
-      else (p.abroad ? abroad : unknown).push(c.name);
-    }
-    const max = Math.max(1, ...Object.values(by).map((v) => v.length));
-    // Five equal steps from light to dark; states with no talks stay plain.
-    const steps = Math.min(5, max), bin = (n) => Math.ceil(n * steps / max);
-    // Spread the steps across the full ramp so the busiest state is always darkest navy.
-    const tone = (b) => (steps === 1 ? 5 : Math.round(1 + (b - 1) * 4 / (steps - 1)));
-    const shade = (n) => (n ? `class="st s${tone(bin(n))}"` : `class="st s0"`);
-    const paths = Object.entries(US_STATES).map(([name, d]) => {
-      const clubs = by[name] || [];
-      return `<path d="${d}" ${shade(clubs.length)} data-st="${esc(name)}" data-n="${clubs.length}" data-clubs="${esc(clubs.join(", "))}"><title>${esc(name)}: ${plural(clubs.length, "talk")}</title></path>`;
+  // Where a club goes on the map: [x, y], or null when it is abroad or its place isn't known.
+  function clubPoint(name) {
+    const loc = Engine.clubLocation(name);
+    if (!loc) return null;
+    const full = loc[0] === "DC" ? "District of Columbia" : Engine.STATE_NAMES[loc[0]];
+    if (!full || !US_STATES[full]) return null;
+    return typeof loc[1] === "number" && !["AK", "HI"].includes(loc[0]) ? project(loc[1], loc[2]) : stateMiddle(full);
+  }
+  const talkOf = (pair) => (pair.lectures.length ? pair.lectures[0][1] : pair.shared_themes[0] || "");
+  function flightMap(ms) {
+    const [hx, hy] = SOUTH_BEND, away = [];
+    const arcs = ms.map((m, i) => {
+      const at = clubPoint(m.pair.club.name);
+      if (!at) { away.push(m.pair.club.name); return ""; }
+      const [x, y] = at, lift = Math.hypot(x - hx, y - hy) * 0.22;
+      return `<g class="arc" style="--i:${i}" data-arc="${esc(m.suggested_month || "")}" data-read="${esc(`<b>${esc(m.pair.club.name)}</b>, ${esc(m.suggested_month || "month to agree")}: ${esc(m.pair.prof.name)}, ${esc(talkOf(m.pair))}`)}">
+        <path pathLength="1" d="M${hx.toFixed(1)},${hy.toFixed(1)}Q${((x + hx) / 2).toFixed(1)},${((y + hy) / 2 - lift).toFixed(1)} ${x.toFixed(1)},${y.toFixed(1)}"/><circle class="dot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4"/><circle class="hit" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="13"/></g>`;
     }).join("");
-    const legend = Array.from({ length: steps }, (_, i) => {
-      const lo = Math.floor(i * max / steps) + 1, hi = Math.floor((i + 1) * max / steps);
-      return `<span><i class="st s${tone(i + 1)}"></i>${lo === hi ? lo : `${lo}–${hi}`}</span>`;
-    }).join("");
-    const side = (title, list) => list.length ? `<div><b>${title}</b> <span class="muted">(${list.length})</span><div class="sub">${esc(list.join(", "))}</div></div>` : "";
-    return `<div class="usmap">
-      <div class="usmap-svg"><svg viewBox="0 0 975 610" role="img" aria-label="Map of talks by state">${paths}</svg></div>
-      <div class="usmap-side">
-        <div class="usmap-read" id="map-read"><b>Hover over a state</b><div class="sub">to see its talks and clubs.</div></div>
-        <div class="usmap-legend"><span class="muted small">Talks per state</span><div>${legend}</div></div>
-        ${side("Outside the US mainland", abroad)}${side("Location not known", unknown)}
-      </div></div>`;
+    const svg = `<svg viewBox="0 0 975 610" role="img" aria-label="Map of ${plural(ms.length, "talk")}, drawn as flights from South Bend to each club">
+      ${Object.values(US_STATES).map((d) => `<path class="st" d="${d}"/>`).join("")}${arcs}<circle class="hub" cx="${hx}" cy="${hy}" r="6"/><text x="${hx - 4}" y="${hy - 44}" text-anchor="middle">South Bend</text></svg>`;
+    return { svg, away };
   }
   function wireMap(s) {
     const read = $("#map-read", s);
     if (!read) return;
-    const reset = read.innerHTML;
-    $$("path[data-st]", s).forEach((p) => {
-      p.onmouseenter = () => { read.innerHTML = `<b>${esc(p.dataset.st)}</b> · ${plural(+p.dataset.n, "talk")}${p.dataset.clubs ? `<div class="sub">${esc(p.dataset.clubs)}</div>` : ""}`; };
-      p.onclick = p.onmouseenter;
-      p.onmouseleave = () => { read.innerHTML = reset; };
+    const rest = read.innerHTML;
+    $$(".arc", s).forEach((g) => {
+      const on = () => { g.classList.add("lit"); read.innerHTML = g.dataset.read; };
+      g.onmouseenter = on; g.onclick = on;
+      g.onmouseleave = () => { g.classList.toggle("lit", !!state.mo && g.dataset.arc === state.mo && state.step === "results"); read.innerHTML = rest; };
     });
   }
 
@@ -768,65 +770,50 @@ const SAMPLE = /*SAMPLE*/;
         if (higher ? d > 0 : d < 0) gains.push(COMPARE[k](Math.abs(d)));
         else costs.push(COMPARE_COST[k](Math.abs(d)));
       }
-      if (gains.length) lines.push(`<li>Compared with <b>${esc(other.label)}</b>: ${gains.join("; ")}.${costs.length ? ` <span class="muted">Trade-off: with ${esc(other.label)}, ${costs.join("; ")}.</span>` : ""}</li>`);
+      if (gains.length) lines.push(`<li><b>Against ${esc(other.label)}</b>${cap(gains.join("; "))}.${costs.length ? ` <span class="muted">In return, with ${esc(other.label)} ${costs.join("; ")}.</span>` : ""}</li>`);
     }
-    return lines.length ? `<div class="why"><b>Why Recommended?</b> Not sure which to choose? Start with Recommended. Here's what it gains, in numbers:<ul>${lines.join("")}</ul></div>` : "";
+    return lines.length ? `<section class="why"><div><h2>Not sure? Start with Recommended</h2><p class="muted" style="margin-top:10px">This is what it gains on your files, and what it gives up.</p></div><ul>${lines.join("")}</ul></section>` : "";
   }
 
-  function compareTable(plans, opts = {}) {
-    const lead = leaders(plans), total = plans[0].summary.clubs_total;
-    return `<div class="ctable-wrap"><table class="ctable">
-      <thead><tr><th></th>${plans.map((p) => `<th class="${p.key === "recommended" ? "rec" : ""}${opts.pick && p.key === state.opts.plan ? " cur" : ""}">${esc(p.label)}</th>`).join("")}</tr></thead>
-      <tbody>${MEASURES.map(([k, label]) => `<tr><th>${label}</th>${plans.map((p) => {
-        const v = p.summary[k], win = lead[k].has(p.key);
-        return `<td class="${p.key === "recommended" ? "rec" : ""}${win ? " win" : ""}">${win ? `<span class="star" aria-label="best">★</span>` : ""}${v}${k === "clubs_matched" ? `<small> of ${total}</small>` : ""}</td>`;
-      }).join("")}</tr>`).join("")}</tbody></table></div>`;
+  const COLS = { clubs_matched: "Clubs with a speaker", first_choice_lectures: "Got their 1st choice", requested_lecture_matches: "Got a talk they asked for", repeat_speakers: "Repeat speakers", profs_used: "Faculty giving talks", max_events_per_prof: "Most talks for one professor" };
+  // One row per plan, one column per measure, so each measure reads straight down.
+  function planTable(plans, pick) {
+    const lead = leaders(plans);
+    return `<table class="plans ${pick ? "pick" : "look"}"><thead><tr><th>Plan</th>${MEASURES.map(([k]) => `<th>${COLS[k]}</th>`).join("")}</tr></thead>
+      <tbody>${plans.map((p) => `<tr class="${pick && p.key === state.opts.plan ? "cur" : ""}"><td><label class="pl">${pick ? `<input type="radio" name="plan" value="${p.key}" ${state.opts.plan === p.key ? "checked" : ""}>` : ""}<b>${esc(p.label)}</b><span class="sub">${esc(BLURB[p.key] || p.description)}</span></label></td>${MEASURES.map(([k]) => {
+        const win = lead[k].has(p.key);
+        return `<td data-l="${COLS[k]}" class="${win ? "win" : lead[k].size ? "" : "same"}">${p.summary[k]}${k === "clubs_matched" ? ` <small>of ${p.summary.clubs_total}</small>` : ""}${win ? `<span class="sr"> (best)</span>` : ""}</td>`;
+      }).join("")}</tr>`).join("")}</tbody></table>`;
   }
 
-  function planCard(p, lead, opts = {}) {
-    const wins = MEASURES.filter(([k]) => lead[k].has(p.key)).map((m) => m[3]);
-    const s = p.summary, base = opts.base && opts.base[p.key];
-    const delta = (k, higher) => {
-      if (!base) return "";
-      const d = s[k] - base.summary[k];
-      return d ? `<span class="d ${(d > 0) === higher ? "good" : "bad"}">${d > 0 ? "+" : "−"}${Math.abs(d)}</span>` : "";
-    };
-    return `<label class="pcard${p.key === "recommended" ? " rec" : ""}">
-      <input type="radio" name="plan" value="${p.key}" ${state.opts.plan === p.key ? "checked" : ""}>
-      <span class="pcard-h"><b>${esc(p.label)}</b>${p.key === "recommended" ? `<span class="tag gold">Suits most years</span>` : ""}</span>
-      <span class="sub">${esc(BLURB[p.key] || p.description)}</span>
-      <span class="best">${wins.length ? `<b>Best for</b> ${wins.join(", ")}` : `<span class="muted">Doesn't lead on any measure</span>`}</span>
-      <span class="pnums">${MEASURES.map(([k, label, higher, , short]) => `<span class="${lead[k].has(p.key) ? "win" : ""}" title="${label}"><em>${short}</em><b>${lead[k].has(p.key) ? "★ " : ""}${s[k]}</b>${delta(k, higher)}</span>`).join("")}</span>
-    </label>`;
+  // The match itself, drawn: when the club is free, when the speaker is free, and where the two meet.
+  function calendar(club, prof, shared, pickMonth) {
+    const row = (label, cls) => `<span class="l">${label}</span>${MONTHS.map((m) => `<i class="${cls(m)}" title="${m}"></i>`).join("")}`;
+    return `<div class="cal" role="img" aria-label="Both are free in ${esc(monthsText(shared))}${pickMonth ? `. Suggested month: ${esc(pickMonth)}` : ""}"><span></span>${MONTHS.map((m) => `<span>${m[0]}</span>`).join("")}
+      ${row("Club", (m) => (club.months.includes(m) ? "f" : ""))}${row("Speaker", (m) => (prof.months.includes(m) ? "f" : ""))}${row("Both", (m) => `tall ${m === pickMonth ? "g" : shared.includes(m) ? "b" : ""}`)}</div>`;
   }
 
   // ======================================================== home
   function pageHome() {
-    const ex = examplePlans();
-    let outcomes;
-    if (ex) {
-      outcomes = `<div class="card"><div class="card-h"><h2>What the different plans give you</h2><span class="sub">Using ${esc(ex.source)}</span></div>
-        <div class="card-b" style="display:grid;gap:14px">
-          <p class="muted small">There are several ways to share out speakers. Each column is a complete plan. A gold ★ marks the plan that does best on each line.</p>
-          ${compareTable(ex.plans)}
-          ${whyBox(ex.plans)}
-        </div></div>`;
-    } else {
-      outcomes = `<div class="card"><div class="card-h"><h2>The plans you can choose from</h2></div>
-        <div class="card-b"><div class="plist">${PLAN_ORDER.map((k) => `<div><b>${esc(Engine.MODES[k].label)}</b>${k === "recommended" ? ` <span class="tag gold">Recommended</span>` : ""}<div class="sub">${esc(BLURB[k])}</div></div>`).join("")}</div>
-        <p class="small muted" style="margin-top:12px">Add your spreadsheets and this page shows how many clubs each plan serves, side by side.</p></div></div>`;
-    }
-    return `<div class="stage-inner home">
-      <section class="hero">
-        <div class="kicker">Notre Dame Alumni Association · Hesburgh Lecture Series</div>
-        <h1>Find the right faculty speaker for every alumni club</h1>
-        <p>Add the three planning spreadsheets. The matcher suggests a speaker and a month for every club that asked for a lecture, explains each choice, and gives you a finished Excel plan.</p>
-        <div class="hero-steps">${STEPS.map(([, what, hint], i) => `<div><span class="num">${i + 1}</span><b>${what}</b><span class="sub">${hint}</span></div>`).join("")}</div>
-        <div class="hero-cta"><button class="btn primary big" type="button" data-go="upload">${ready() ? "Continue matching" : "Start matching"} →</button>
-          <span class="small muted">Nothing to install. Your files stay on this computer.</span></div>
-      </section>
-      ${outcomes}
-    </div>`;
+    const ex = examplePlans(), rec = ex && ex.plans.find((p) => p.key === (ready() ? state.opts.plan : "recommended"));
+    setFoot();
+    const map = `<div class="map${render.last !== "home" ? " fly" : ""}" id="map">${flightMap(rec ? rec.matches : []).svg}` + (rec ? `<p class="map-read" id="map-read">${plural(rec.matches.length, "talk")} in ${esc(ex.source)}. Choose a city to see who goes there.</p>` : "") + "</div>";
+    // A clear example: a few months in common, on a talk the club ranked first.
+    const m = rec && (rec.matches.find((x) => x.pair.first_choice_lecture && x.pair.shared_months.length >= 2 && x.pair.shared_months.length <= 4 && x.pair.prof.months.length < 10) || rec.matches[0]);
+    return `<section class="home-top on-navy pad"><div class="home-grid">
+        <div><h1>Find the right faculty speaker for every alumni club</h1>
+          <p>Add the three planning spreadsheets. You get a speaker and a month for every club that asked for a lecture, the reason for each one, and a finished Excel plan.</p>
+          <div class="cta"><button class="btn primary" type="button" data-go="${ready() ? "review" : "upload"}">${ready() ? "Continue matching" : "Add your spreadsheets"}</button>
+          ${SAMPLE && !ready() ? `<button class="btn" type="button" data-sample>Try ${esc(SAMPLE_NAME)}</button>` : ""}</div>
+          <p class="small">Your files are read on this computer and never uploaded.</p></div>
+        ${map}
+      </div></section>
+      ${rec ? `<div class="pad"><div class="page">
+        <section class="made"><div><h2>A talk has to suit both sides</h2><p>The club ranks the talks it wants and the months it can host. The professor says when they are free and how many events they can do. A match needs a month and a topic in common.</p></div>
+          <div>${calendar(m.pair.club, m.pair.prof, m.pair.shared_months, m.suggested_month)}<p class="outcome"><b>${esc(m.pair.prof.name)}</b> goes to <b>${esc(m.pair.club.name)}</b> in ${esc(m.suggested_month)} with “${esc(talkOf(m.pair))}”${m.pair.first_choice_lecture ? ", the talk the club ranked first" : ""}.</p></div></section>
+        <section><h2>Five ways to fill the same season</h2><p class="muted" style="margin:10px 0 22px;max-width:72ch">Serving clubs, giving them their first choice and sharing the work across faculty pull against each other. Each row is a complete plan for ${esc(ex.source)}. ★ is the best in its column.</p>${planTable(ex.plans, false)}</section>
+      </div></div>` : ""}
+      <div class="pad"><p class="credit">Built by Kaza-Zack Kazirukanyo for the Notre Dame Alumni Association. <a href="https://github.com/kkaziruk/hesburgh-matching">See how it works on GitHub</a></p></div>`;
   }
 
   // ======================================================== step 1
@@ -852,8 +839,8 @@ const SAMPLE = /*SAMPLE*/;
       if (spec.required && !(Array.isArray(v) ? v.length : v)) missing.push([g, spec]);
     }
     const empty = r.blocking.filter((i) => i.kind === "empty_file");
-    return `<div class="card"><div class="card-h"><h2>One more thing before we can match</h2><span class="tag warn">Needs your help</span></div>
-      <div class="card-b" style="display:grid;gap:14px">
+    return `<div class="ask"><h2>One more thing before we can match</h2>
+      <div style="display:grid;gap:14px">
         ${empty.map((i) => `<p><b>${esc(FILE_NAME[Object.keys(Engine.FILES).find((k) => Engine.FILES[k] === i.subject)] || i.subject)}</b> has no rows in it. Check you saved the right sheet.</p>`).join("")}
         ${missing.length ? `<p>Some column names in your spreadsheets are different from last time, so we couldn't find these. Pick the column that holds each one and matching starts straight away.</p>
         <div class="colgrid">${missing.map(([g, spec]) => `<div><div class="sub" style="margin-bottom:4px">In <b>${FILE_NAME[g]}</b>, usually headed “${esc(spec.label)}”</div>
@@ -862,103 +849,66 @@ const SAMPLE = /*SAMPLE*/;
   }
 
   function stepUpload() {
-    const f = state.files, have = FILES.filter(([k]) => f[k]).length;
-    const r = R();
-    const list = FILES.map(([k, name, desc]) => `<div class="need ${f[k] ? "ok" : ""}">
-        <span class="dot" aria-hidden="true">${f[k] ? "✓" : ""}</span>
-        <div><b>${name}</b><span class="sub">${desc}</span>
-        <div class="status">${f[k] ? `Added${state.usingSample ? " (2026 file)" : `: ${esc(state.names[k] || "")}`}` : "Still needed"}</div></div></div>`).join("");
-    let banner = "";
-    if (state.uploadMsg) banner = `<div class="banner err">${esc(state.uploadMsg)}</div>`;
-    else if (r && r.error) banner = `<div class="banner err">These files couldn't be read: ${esc(r.error)}.</div>`;
-    else if (ready()) banner = `<div class="banner"><span>All three files are in. Next, choose which plan you'd like.</span><button class="btn primary small" type="button" data-go="plan">Choose a plan →</button></div>`;
-    const fixer = r && r.data && !r.plan ? missingColumnsCard() : "";
-    const body = `${banner}${fixer}
-      <div class="upload">
-        <div style="display:grid;gap:14px">
-          <div class="drop" id="drop">
-            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>
-            <strong>Drag the three files here</strong>
-            <span class="muted">Excel or CSV files both work. Drop them all at once, in any order.</span>
-            <button class="btn primary" type="button" id="choose">Choose files from my computer</button>
-          </div>
-          <div class="card card-b howto">
-            <b>How to get the files</b>
-            <ol>
-              <li>Find the three spreadsheets: the club requests, the faculty responses and the lecture list.</li>
-              <li>If they're Excel files, use them as they are. If they're in Google Sheets, choose <b>File → Download → Microsoft Excel (.xlsx)</b>.</li>
-              <li>Drag the three files into the box above.</li>
-            </ol>
-            <p class="small muted">Your files are read on this computer only. Nothing is uploaded or saved anywhere.</p>
-          </div>
-        </div>
-        <div class="card">
-          <div class="card-h"><h2>Files needed</h2><span class="tag ${have === 3 ? "good" : "plain"}">${have} of 3 added</span></div>
-          <div class="checklist">${list}</div>
-          ${SAMPLE || have ? `<div class="card-b" style="border-top:1px solid var(--line);display:grid;gap:8px">
-            ${SAMPLE ? `<span class="small muted">Just looking around? Load this year's files to see how it works.</span>` : ""}
-            <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">${SAMPLE ? `<button class="btn small" type="button" id="use-sample" ${state.usingSample ? "disabled" : ""}>${state.usingSample ? "2026 files loaded" : "Try it with the 2026 files"}</button>` : ""}
-            ${have ? `<button class="link small" type="button" id="clear-files">Remove files and start over</button>` : ""}</div>
-          </div>` : ""}
-        </div>
-      </div>`;
-    return frame("Step 1: Add the three planning spreadsheets", body,
-      "Add the club requests, the faculty responses and the lecture list. Matching starts as soon as all three are in.",
-      ["home", "Home"], ["plan", "Next: Choose a plan", !ready()]);
+    const f = state.files, r = R(), ok = ready(), have = FILES.filter(([k]) => f[k]).length;
+    const count = r && r.data ? {
+      club: [r.data.clubs.length, "clubs"], prof: [r.data.profs.length, "professors"], lecture: [r.data.lectures.length, "lectures"],
+    } : {};
+    const slots = FILES.map(([k, name, desc]) => `<div class="slot"><h2>${name}</h2><p class="sub">${desc}</p>
+      ${f[k] ? `<div class="got">${count[k] && count[k][0] ? `<b>${count[k][0]}</b>${count[k][1]}` : "Added"}<small>${state.usingSample ? esc(cap(SAMPLE_NAME)) : esc(state.names[k] || "")}</small></div>` : `<div class="need">Still needed</div>`}</div>`).join("");
+    const msg = state.uploadMsg ? `<div class="banner err" role="alert">${esc(state.uploadMsg)}</div>` : r && r.error ? `<div class="banner err" role="alert">These files couldn't be read: ${esc(r.error)}.</div>` : "";
+    setFoot(["home", "Home"], ["plan", "Choose a plan", !ok]);
+    return page(ok ? "All three spreadsheets are in" : "Add the three planning spreadsheets",
+      ok ? "Every club has been matched five different ways. Next, choose the plan you'd like." : "Matching starts as soon as all three are in.",
+      `${msg}${r && r.data && !r.plan ? missingColumnsCard() : ""}
+      <div class="tray" id="drop"><div class="slots">${slots}</div>
+        <div class="tray-b"><p><b>${ok ? "Changed something? Drag the new file here." : "Drag the files here, all at once, in any order."}</b><br><span class="sub">Excel (.xlsx) or CSV.</span></p>
+          ${have ? `<button class="link" type="button" id="clear-files">Remove files and start over</button>` : ""}
+          <button class="btn ${ok ? "" : "primary"}" type="button" id="choose">Choose files</button></div></div>
+      <div class="under"><section><h3>If they're in Google Sheets</h3><ol><li>Open each sheet and choose <b>File, Download, Microsoft Excel (.xlsx)</b>.</li><li>Drag the three downloads into the box above.</li></ol></section>
+        ${SAMPLE && !have ? `<section><h3>Just looking around?</h3><p class="muted">Load ${esc(SAMPLE_NAME)} and see every step working.</p><button class="btn" type="button" data-sample style="margin-top:12px">Try ${esc(SAMPLE_NAME)}</button></section>` : `<section><h3>Your files stay here</h3><p class="muted">They are read inside this browser window. Nothing is uploaded or saved anywhere.</p></section>`}</div>`);
   }
 
   // ======================================================== step 2: choose a plan
   function stepPlan() {
-    const plans = allPlans(), lead = leaders(plans);
-    const toggle = `<div class="seg" role="group" aria-label="Show plans as"><button type="button" data-planview="cards" aria-pressed="${state.planView === "cards"}">Side by side</button><button type="button" data-planview="charts" aria-pressed="${state.planView === "charts"}">As charts</button></div>`;
-    let body;
-    if (state.planView === "charts") {
-      const chart = (k, title, note) => `<div class="card"><div class="card-h"><h2>${title}</h2><span class="sub">${note}</span></div><div class="card-b">${bars(plans.map((p) => ({ label: p.label, value: p.summary[k], hi: p.key === state.opts.plan })))}</div></div>`;
-      body = `<div class="charts2">${chart("clubs_matched", "Clubs that get a speaker", "More is better")}${chart("first_choice_lectures", "Clubs getting the talk they ranked 1st", "More is better")}${chart("repeat_speakers", "Repeat speakers", "Fewer is better")}${chart("profs_used", "Faculty giving at least one talk", "More shares the work")}</div>
-        <p class="small muted">The highlighted bar is the plan you've picked. Switch to “Side by side” to pick a different one.</p>`;
-    } else {
-      body = `<div class="pcards">${plans.map((p) => planCard(p, lead)).join("")}</div>${whyBox(plans)}`;
-    }
-    return frame("Step 2: Choose a plan", `<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center"><span class="muted">A gold ★ shows which plan does best on each line.</span>${toggle}</div>${body}`,
-      "Each plan below is a complete set of matches for your files, made with a different goal in mind. Pick one. Recommended suits most years. You can change your mind at any time.",
-      ["upload", "Back"], ["review", "Next: Review matches"]);
+    const plans = allPlans();
+    setFoot(["upload", "Back"], ["review", "Review matches"]);
+    return page("Choose a plan", "Each row is a complete set of matches for your files, made with a different goal in mind. ★ is the best in its column. You can change your mind at any time.",
+      `${planTable(plans, true)}${whyBox(plans)}`);
   }
 
-  // ======================================================== step 3: review
+  // ======================================================== step 3: review, the season on one sheet
   function stepReview() {
-    const s = R().plan.summary;
-    const stats = `<div class="stats">
-      <div class="card stat"><span>Clubs with a speaker</span><b>${s.clubs_matched} <small>of ${s.clubs_total}</small></b></div>
-      <div class="card stat"><span>Got the talk they ranked 1st</span><b>${s.first_choice_lectures} <small>of ${s.clubs_matched}</small></b></div>
-      <div class="card stat"><span>Clubs that need your help</span><b>${s.clubs_unmatched}</b>${s.clubs_unmatched ? `<button class="link" type="button" data-go="fix">See what to do →</button>` : ""}</div>
-    </div>`;
-    const body = stats + (state.view === "clubs" ? reviewClubs() : reviewProfs());
-    return frame(`Step 3: Review the ${esc(R().plan.label)} plan`, body,
-      "Click any club to see who was picked and why. If you'd rather send someone else, choose from the other speakers who fit, and the rest of the plan adjusts automatically.",
-      ["plan", "Back"], ["fix", "Next: Fix problems"]);
+    const s = R().plan.summary, clubs = state.view === "clubs";
+    setFoot(["plan", "Back"], ["fix", "Fix problems"]);
+    const press = (on) => `aria-pressed="${on}"`;
+    return `<div class="split"><section class="sheet pad">
+        <div class="sheet-h"><div><h1>${s.clubs_matched} of ${s.clubs_total} clubs have a speaker</h1>
+          <p class="muted">${s.first_choice_lectures} got the talk they ranked first.${s.clubs_unmatched ? ` <button class="link" type="button" data-go="fix">${plural(s.clubs_unmatched, "club")} still ${s.clubs_unmatched === 1 ? "needs" : "need"} your help</button>` : ""}</p></div>
+          <div class="tools"><input class="search" id="q" type="search" placeholder="Find a club or speaker" value="${esc(state.q)}" aria-label="Find a club or speaker">
+            <div class="seg" role="group" aria-label="Show"><button type="button" data-view="clubs" ${press(clubs)}>By club</button><button type="button" data-view="profs" ${press(!clubs)}>By speaker</button></div>
+            ${clubs ? `<div class="seg" role="group" aria-label="Order"><button type="button" data-sort="name" ${press(state.sort === "name")}>A to Z</button><button type="button" data-sort="month" ${press(state.sort === "month")}>By month</button></div>` : ""}</div>
+          <div class="key"><span><i class="g"></i>${clubs ? "Suggested month" : "Booked"}</span>${clubs ? `<span><i class="s"></i>Both free</span><span><i class="c"></i>Only the club is free</span>` : `<span><i class="c"></i>Free</span>`}</div></div>
+        <div class="rows" id="rows">${clubs ? clubRows() : speakerRows()}</div>
+      </section>
+      <aside class="detail on-navy${state.open ? " show" : ""}" id="detail" aria-live="polite">${clubs ? clubDetail() : profDetail()}</aside></div>`;
   }
+  const year = (cls) => `<span class="yr" aria-hidden="true">${MONTHS.map((m) => `<i class="${cls(m)}"></i>`).join("")}</span>`;
+  const yearHead = (a, b) => `<div class="row h"><span>${a}</span><span>${b}</span><span class="yr">${MONTHS.map((m) => `<em>${m.slice(0, 3)}</em>`).join("")}</span></div>`;
+  const noneFound = () => `<p class="muted" style="padding:24px 0">No club or speaker matches “${esc(state.q)}”.</p>`;
 
-  function viewToggle() {
-    return `<div class="seg" role="group" aria-label="Show list by"><button type="button" data-view="clubs" aria-pressed="${state.view === "clubs"}">By club</button><button type="button" data-view="profs" aria-pressed="${state.view === "profs"}">By speaker</button></div>`;
-  }
-
-  function reviewClubs() {
-    const ms = R().plan.matches;
-    const q = state.q.trim().toLowerCase();
-    const rows = ms.filter((m) => !q || [m.pair.club.name, m.pair.prof.name, m.pair.club.region, m.pair.lectures.map((l) => l[1]).join(" ")].join(" ").toLowerCase().includes(q));
-    if (!state.sel || !ms.some((m) => m.pair.club.id === state.sel)) state.sel = (ms[0] || { pair: { club: {} } }).pair.club.id;
-    const list = rows.map((m) => `<tr class="row" data-sel="${esc(m.pair.club.id)}" aria-selected="${m.pair.club.id === state.sel}" tabindex="0">
-        <td><div class="who">${esc(m.pair.club.name)}</div><div class="sub">${esc(m.pair.club.region)}</div></td>
-        <td><div class="who">${esc(m.pair.prof.name)}</div><div class="sub">${m.suggested_month ? `${esc(m.suggested_month)} suggested` : ""}</div></td>
-        <td style="text-align:right">${m.pinned ? `<span class="tag gold">Your pick</span>` : m.pair.repeat ? `<span class="tag warn">Repeat</span>` : ""}</td></tr>`).join("");
-    return `<div class="review">
-      <div class="card listcard">
-        <div class="tools"><input class="search" id="q" type="search" placeholder="Find a club or speaker" value="${esc(state.q)}" aria-label="Find a club or speaker">${viewToggle()}</div>
-        <div class="scroll"><table class="list"><thead><tr><th>Club</th><th>Suggested speaker</th><th></th></tr></thead>
-          <tbody>${list || `<tr><td colspan="3" class="muted" style="padding:24px">No club or speaker matches “${esc(state.q)}”.</td></tr>`}</tbody></table></div>
-      </div>
-      <div class="card" id="detail">${clubDetail()}</div>
-    </div>`;
+  function clubRows() {
+    const ms = R().plan.matches.slice(), q = state.q.trim().toLowerCase();
+    if (state.sort === "month") ms.sort((a, b) => MONTHS.indexOf(a.suggested_month) - MONTHS.indexOf(b.suggested_month));
+    if (!ms.some((m) => m.pair.club.id === state.sel)) state.sel = ms.length ? ms[0].pair.club.id : null;
+    const hit = (...t) => !q || t.join(" ").toLowerCase().includes(q);
+    const rows = ms.filter((m) => hit(m.pair.club.name, m.pair.prof.name, m.pair.club.region, m.pair.lectures.map((l) => l[1]).join(" "))).map((m) => {
+      const { club, prof, shared_months: both } = m.pair;
+      const mark = [m.pinned ? "Your pick" : "", m.pair.repeat ? "Heard them recently" : ""].filter(Boolean).join(", ");
+      return `<button type="button" class="row" data-sel="${esc(club.id)}" aria-pressed="${club.id === state.sel}"><span><b>${esc(club.name)}</b>${mark ? `<small>${mark}</small>` : ""}</span><span><b>${esc(prof.name)}</b><small>${esc(talkOf(m.pair))}</small><span class="sr">${esc(m.suggested_month || "")}</span></span>${year((x) => (x === m.suggested_month ? "g" : both.includes(x) ? "s" : club.months.includes(x) ? "c" : ""))}</button>`;
+    }).join("");
+    const open = R().plan.unmatched.filter((u) => hit(u.club.name, u.club.region)).map((u) => `<button type="button" class="row open" data-fix="${esc(u.club.id)}"><span><b>${esc(u.club.name)}</b></span><span class="why-not">${esc((SHORT[u.reason] || u.reason))}</span></button>`).join("");
+    if (!rows && !open) return noneFound();
+    return `${rows ? yearHead("Club", "Speaker and talk") + rows : ""}${open ? `<h2 class="sec-h">No speaker yet</h2>${open}` : ""}`;
   }
 
   const profIndex = (prof) => R().grid.profs.indexOf(prof);
@@ -978,31 +928,27 @@ const SAMPLE = /*SAMPLE*/;
     return out;
   }
 
+  const reasonList = (items) => `<ul class="reasons">${items.map(([ic, t]) => `<li class="${ic === "!" ? "w" : ""}">${t}</li>`).join("")}</ul>`;
+  const SHUT = `<button class="btn shut" type="button" data-shut>Back to the list</button>`;
+
   function clubDetail() {
     const m = R().plan.matches.find((x) => x.pair.club.id === state.sel);
-    if (!m) return `<div class="card-b muted">Click a club on the left to see its details.</div>`;
+    if (!m) return `${SHUT}<p class="muted">Choose a club to see its speaker.</p>`;
     const { pair } = m, club = pair.club, prof = pair.prof;
-    const shared = new Set(pair.shared_months), cm = new Set(club.months);
     const c = R().grid.clubs.indexOf(club);
     const alts = R().grid.forClub(c).filter((p) => p.allowed && p.prof !== prof).sort((a, b) => b.score - a.score).slice(0, 4);
-    return `<div class="card-b detail">
-      <div><div class="lead">${esc(club.name)}${club.region ? " · " + esc(club.region) : ""}</div><h2>${esc(prof.name)}</h2><div class="sub">${esc(titleOf(prof))} · booked for ${eventsOf(prof)} of the ${plural(prof.max_events, "event")} they offered</div></div>
-      <div class="sec"><h3>Why this speaker</h3><ul class="reasons">${reasonsFor(pair, m.suggested_month).map(([ic, t]) => `<li><span class="ic ${ic === "!" ? "w" : ""}">${ic}</span><span>${t}</span></li>`).join("")}</ul></div>
-      <div class="sec"><h3>Months</h3>
-        <div class="cal">${MONTHS.map((mo) => `<div class="${mo === m.suggested_month ? "both pick" : shared.has(mo) ? "both" : cm.has(mo) ? "club" : ""}" title="${mo}">${mo.slice(0, 3)}</div>`).join("")}</div>
-        <div class="cal-key"><span><i class="both pick"></i>Suggested</span><span><i class="both"></i>Both free</span><span><i class="club"></i>Only the club is free</span><span><i></i>Club not free</span></div></div>
+    return `${SHUT}<div><p class="for">${esc(club.name)}${m.suggested_month ? `, ${esc(m.suggested_month)}` : ""}</p><h2>${esc(prof.name)}</h2><p class="talk">${esc(talkOf(pair))}</p></div>
+      ${calendar(club, prof, pair.shared_months, m.suggested_month)}
+      <div class="sec"><h3>Why this speaker</h3>${reasonList(reasonsFor(pair, m.suggested_month))}<p class="sub">${esc(titleOf(prof))}. Booked for ${eventsOf(prof)} of the ${plural(prof.max_events, "event")} they offered.</p></div>
       ${club.comments ? `<div class="sec"><h3>Note from the club</h3><p class="quote">${esc(club.comments)}</p></div>` : ""}
-      <label class="keep"><input type="checkbox" id="keep" data-club="${esc(club.id)}" data-prof="${esc(prof.name)}" ${m.pinned ? "checked" : ""}> Keep ${esc(lastName(prof.name))} for ${esc(club.name)}, even if I change settings</label>
+      <div class="sec"><label class="keep"><input type="checkbox" id="keep" data-club="${esc(club.id)}" data-prof="${esc(prof.name)}" ${m.pinned ? "checked" : ""}><span>Keep ${esc(lastName(prof.name))} for ${esc(club.name)}, even if I change settings</span></label></div>
       <div class="sec"><h3>Other speakers who could do this</h3>
-        ${alts.length ? `<div class="options">${alts.map((a) => `<div class="option">
-            <div><div class="nm">${esc(a.prof.name)}</div><div class="sub">${a.lectures.length ? `${Engine.ordinal(a.lectures[0][0])}-choice talk: ${esc(a.lectures[0][1])}` : `${Engine.ordinal(a.choice_rank)}-choice topic: ${esc(a.shared_themes[0])}`} · free ${monthsText(a.shared_months)}</div>
-              <div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap">${hasRoom(a.prof) ? `<span class="tag good">Available</span>` : `<span class="tag plain">Already booked elsewhere</span>`}${a.repeat ? `<span class="tag warn">Spoke here recently</span>` : ""}</div></div>
-            <button class="btn small" type="button" data-pin="${esc(club.id)}" data-prof="${esc(a.prof.name)}">Choose instead</button></div>`).join("")}</div>
-          <p class="small muted">If you choose someone who is already booked elsewhere, that other club gets a new suggestion automatically.</p>`
+        ${alts.length ? `<p class="sub">If you choose someone who is booked elsewhere, that club gets a new suggestion.</p><div class="options">${alts.map((a) => `<div class="option">
+            <div><div class="nm">${esc(a.prof.name)}</div><div class="sub">${a.lectures.length ? `${Engine.ordinal(a.lectures[0][0])}-choice talk: ${esc(a.lectures[0][1])}` : `${Engine.ordinal(a.choice_rank)}-choice topic: ${esc(a.shared_themes[0])}`}. Free ${monthsText(a.shared_months)}.${hasRoom(a.prof) ? "" : " Booked elsewhere."}${a.repeat ? ` <span class="bad">Spoke here recently.</span>` : ""}</div></div>
+            <button class="btn" type="button" data-pin="${esc(club.id)}" data-prof="${esc(a.prof.name)}">Choose</button></div>`).join("")}</div>`
         : `<p class="muted">No other faculty member fits this club's months and topics.</p>`}
       </div>
-      <details class="more"><summary>How the match score was worked out</summary>${scoreMath(pair)}</details>
-    </div>`;
+      <details class="more sec"><summary>How the match score was worked out</summary>${scoreMath(pair)}</details>`;
   }
 
   function scoreMath(pair) {
@@ -1034,39 +980,31 @@ const SAMPLE = /*SAMPLE*/;
     }).sort((a, b) => (b.n - a.n) || (a.prof.name < b.prof.name ? -1 : 1));
   }
 
-  function reviewProfs() {
-    const rowsAll = profRows();
-    const q = state.q.trim().toLowerCase();
-    const rows = rowsAll.filter((x) => !q || [x.prof.name, x.booked.map((m) => m.pair.club.name).join(" ")].join(" ").toLowerCase().includes(q));
-    if (!state.selProf || !rowsAll.some((x) => x.prof.name === state.selProf)) state.selProf = (rowsAll[0] || { prof: {} }).prof.name;
-    const plain = { "Full": ["good", "All events booked"], "Has room": ["gold", "Can take more"], "Available, unassigned": ["plain", "Not booked yet"], "No club fits": ["warn", "No club fits"], "No lectures on file": ["bad", "No lectures listed"] };
-    const list = rows.map((x) => `<tr class="row" data-prof-sel="${esc(x.prof.name)}" aria-selected="${x.prof.name === state.selProf}" tabindex="0">
-        <td><div class="who">${esc(x.prof.name)}</div><div class="sub">${esc(titleOf(x.prof))}</div></td>
-        <td><div class="load">${Array.from({ length: x.prof.max_events }, (_, k) => `<i class="${k < x.n ? "on" : ""}"></i>`).join("")}</div><div class="sub">${x.n} of ${x.prof.max_events} events</div></td>
-        <td style="text-align:right"><span class="tag ${plain[x.status][0]}">${plain[x.status][1]}</span></td></tr>`).join("");
-    const x = rowsAll.find((y) => y.prof.name === state.selProf);
-    let detail = `<div class="card-b muted">Click a speaker on the left to see their details.</div>`;
-    if (x) {
-      const prof = x.prof, grid = R().grid;
-      const fits = grid.clubs.map((club, c) => grid.at(c, x.p)).filter((pair) => pair.allowed && !x.booked.some((m) => m.pair === pair)).sort((a, b) => b.score - a.score).slice(0, 6);
-      const why = x.status === "No lectures on file" ? "This person isn't in the lecture list, so they can't be matched. Add their lectures to the lecture spreadsheet."
-        : x.status === "No club fits" ? "None of the clubs asked for their topics in months they're free."
-        : "Not booked yet. Other speakers were a closer fit for the clubs that want these topics.";
-      detail = `<div class="card-b detail">
-        <div><div class="lead">${esc(titleOf(prof))}</div><h2>${esc(prof.name)}</h2><div class="sub">Offered ${plural(prof.max_events, "event")} · free ${monthsText(prof.months)}</div></div>
-        <div class="sec"><h3>Booked with</h3>${x.booked.length ? `<ul class="reasons">${x.booked.map((m) => `<li><span class="ic">✓</span><span><b>${esc(m.pair.club.name)}</b>${m.suggested_month ? ` · ${esc(m.suggested_month)}` : ""}<br><span class="sub">${esc(m.pair.lectures.map((l) => l[1]).join("; ") || m.pair.shared_themes.join("; "))}</span></span></li>`).join("")}</ul>` : `<p class="muted">${why}</p>`}</div>
-        <div class="sec"><h3>Lectures they offer</h3><ul class="notes">${prof.lectures.map((l) => `<li>${esc(l.title)}</li>`).join("") || "<li>None listed</li>"}</ul></div>
-        ${fits.length ? `<div class="sec"><h3>Other clubs that could host them</h3><div class="options">${fits.map((pair) => `<div class="option"><div><div class="nm">${esc(pair.club.name)}</div><div class="sub">free ${monthsText(pair.shared_months)}</div></div><button class="btn small" type="button" data-pin="${esc(pair.club.id)}" data-prof="${esc(prof.name)}">Book for this club</button></div>`).join("")}</div></div>` : ""}
-        ${prof.travel_wishes ? `<div class="sec"><h3>Where they'd like to travel</h3><p class="quote">${esc(prof.travel_wishes)}</p></div>` : ""}
-      </div>`;
-    }
-    return `<div class="review">
-      <div class="card listcard">
-        <div class="tools"><input class="search" id="q" type="search" placeholder="Find a speaker or club" value="${esc(state.q)}" aria-label="Find a speaker or club">${viewToggle()}</div>
-        <div class="scroll"><table class="list"><thead><tr><th>Speaker</th><th>Events</th><th></th></tr></thead><tbody>${list}</tbody></table></div>
-      </div>
-      <div class="card" id="detail">${detail}</div>
-    </div>`;
+  const PROF_STATUS = { "Full": "All events booked", "Has room": "Can take more", "Available, unassigned": "Not booked yet", "No club fits": "No club fits", "No lectures on file": "No lectures listed" };
+  function speakerRows() {
+    const all = profRows(), q = state.q.trim().toLowerCase();
+    if (!all.some((x) => x.prof.name === state.selProf)) state.selProf = (all[0] || { prof: {} }).prof.name;
+    const rows = all.filter((x) => !q || [x.prof.name, x.booked.map((m) => m.pair.club.name).join(" ")].join(" ").toLowerCase().includes(q)).map((x) => {
+      const months = new Set(x.booked.map((m) => m.suggested_month));
+      return `<button type="button" class="row" data-prof-sel="${esc(x.prof.name)}" aria-pressed="${x.prof.name === state.selProf}"><span><b>${esc(x.prof.name)}</b><small>${x.n} of ${plural(x.prof.max_events, "event")}</small><span class="pips" aria-hidden="true">${Array.from({ length: x.prof.max_events }, (_, k) => `<i class="${k < x.n ? "on" : ""}"></i>`).join("")}</span></span>
+        <span>${x.booked.length ? `<b>${esc(x.booked.map((m) => m.pair.club.name).join(", "))}</b>` : ""}<small>${PROF_STATUS[x.status]}</small></span>${year((m) => (months.has(m) ? "g" : x.prof.months.includes(m) ? "c" : ""))}</button>`;
+    }).join("");
+    return rows ? yearHead("Speaker", "Clubs") + rows : noneFound();
+  }
+
+  function profDetail() {
+    const x = profRows().find((y) => y.prof.name === state.selProf);
+    if (!x) return `${SHUT}<p class="muted">Choose a speaker to see their details.</p>`;
+    const prof = x.prof, grid = R().grid;
+    const fits = grid.clubs.map((club, c) => grid.at(c, x.p)).filter((pair) => pair.allowed && !x.booked.some((m) => m.pair === pair)).sort((a, b) => b.score - a.score).slice(0, 6);
+    const why = x.status === "No lectures on file" ? "This person isn't in the lecture list, so they can't be matched. Add their lectures to the lecture spreadsheet."
+      : x.status === "No club fits" ? "None of the clubs asked for their topics in months they're free."
+      : "Not booked yet. Other speakers were a closer fit for the clubs that want these topics.";
+    return `${SHUT}<div><p class="for">${esc(titleOf(prof))}</p><h2>${esc(prof.name)}</h2><p class="sub" style="margin-top:8px">Offered ${plural(prof.max_events, "event")}. Free ${monthsText(prof.months)}.</p></div>
+      <div class="sec"><h3>Booked with</h3>${x.booked.length ? `<ul class="reasons">${x.booked.map((m) => `<li><b>${esc(m.pair.club.name)}</b>${m.suggested_month ? `, ${esc(m.suggested_month)}` : ""}<br><span class="sub">${esc(m.pair.lectures.map((l) => l[1]).join("; ") || m.pair.shared_themes.join("; "))}</span></li>`).join("")}</ul>` : `<p class="muted">${why}</p>`}</div>
+      <div class="sec"><h3>Lectures they offer</h3><ul class="notes">${prof.lectures.map((l) => `<li>${esc(l.title)}</li>`).join("") || "<li>None listed</li>"}</ul></div>
+      ${prof.travel_wishes ? `<div class="sec"><h3>Where they'd like to travel</h3><p class="quote">${esc(prof.travel_wishes)}</p></div>` : ""}
+      ${fits.length ? `<div class="sec"><h3>Other clubs that could host them</h3><div class="options">${fits.map((pair) => `<div class="option"><div><div class="nm">${esc(pair.club.name)}</div><div class="sub">Free ${monthsText(pair.shared_months)}</div></div><button class="btn" type="button" data-pin="${esc(pair.club.id)}" data-prof="${esc(prof.name)}">Book</button></div>`).join("")}</div></div>` : ""}`;
   }
 
   // ======================================================== step 4: fix
@@ -1080,6 +1018,12 @@ const SAMPLE = /*SAMPLE*/;
     "No content overlap with any available professor": ["No speaker offers what these clubs asked for", ["Ask the club to pick a different talk from the lecture list. The closest speakers are listed."], "warn"],
   };
 
+  const SHORT = {
+    "No request form submitted": "Didn't send a request form", "Missing availability": "Didn't say which months they can host", "No themes or lectures requested": "Didn't pick a talk or topic",
+    "All suitable professors are fully booked": "The right speakers are fully booked", "Left out so suitable professors are not overloaded": "A speaker fits, but would take on an extra talk",
+    "No shared months with any professor": "No speaker is free in their months", "No content overlap with any available professor": "No speaker offers what they asked for",
+  };
+
   function suggestionLine(u, name, note) {
     const r = R(), c = r.grid.clubs.indexOf(u.club), p = r.grid.profs.findIndex((x) => x.name === name);
     const pair = p >= 0 ? r.grid.at(c, p) : null;
@@ -1090,100 +1034,82 @@ const SAMPLE = /*SAMPLE*/;
     else sub = note;
     const bookable = pair && pair.allowed;
     return `<div class="option"><div><div class="nm">${esc(name)}</div><div class="sub">${esc(sub)}</div></div>
-      ${bookable ? `<button class="btn small" type="button" data-pin="${esc(u.club.id)}" data-prof="${esc(name)}">Book this speaker</button>` : `<span class="tag plain">${note.startsWith("still free") ? "Suggest to the club" : "Not a full fit"}</span>`}</div>`;
+      ${bookable ? `<button class="btn" type="button" data-pin="${esc(u.club.id)}" data-prof="${esc(name)}">Book this speaker</button>` : `<span class="sub">${note.startsWith("still free") ? "" : "Not a full fit"}</span>`}</div>`;
   }
 
   const ISSUE_TYPES = [["all", "Everything"], ["error", "Must fix"], ["warning", "Worth a look"], ["info", "For your information"]];
   function issuesCard(data) {
-    const issues = Engine.dataIssues(data);
-    const counts = { all: issues.length };
+    const issues = Engine.dataIssues(data), counts = { all: issues.length };
     for (const i of issues) counts[i.severity] = (counts[i.severity] || 0) + 1;
     const shown = issues.filter((i) => state.issueView === "all" || i.severity === state.issueView);
-    const tone = { error: "bad", warning: "warn", info: "plain" };
-    return `<div class="card"><div class="card-h"><h2>Things we noticed in your spreadsheets</h2>
-        <div class="seg" role="group" aria-label="Show">${ISSUE_TYPES.filter(([k]) => counts[k]).map(([k, l]) => `<button type="button" data-issues="${k}" aria-pressed="${state.issueView === k}">${l} (${counts[k]})</button>`).join("")}</div></div>
-      <div class="card-b">${shown.length ? `<table class="list issues"><tbody>${shown.map((i) => `<tr><td style="width:1%"><span class="tag ${tone[i.severity]}">${ISSUE_TYPES.find((t) => t[0] === i.severity)[1]}</span></td><td><b>${esc(i.subject)}</b><div class="sub">${esc(i.message)}</div></td></tr>`).join("")}</tbody></table>` : `<p class="muted">Nothing here. The spreadsheets look clean.</p>`}
-      <p class="small muted" style="margin-top:10px">Names spelled differently between files were matched for you. Fixing the spelling in the spreadsheets keeps next year's run clean.</p></div></div>`;
+    return `<section class="reason"><div><h2 style="margin-top:0">Things we noticed in your spreadsheets</h2><p class="muted" style="margin-top:10px">Names spelled differently between files were matched for you. Fixing the spelling in the spreadsheets keeps next year's run clean.</p></div>
+      <div>${issues.length ? `<div class="seg" role="group" aria-label="Show" style="flex-wrap:wrap">${ISSUE_TYPES.filter(([k]) => counts[k]).map(([k, l]) => `<button type="button" data-issues="${k}" aria-pressed="${state.issueView === k}">${l} (${counts[k]})</button>`).join("")}</div>` : ""}
+      ${shown.length ? `<ul class="issues">${shown.map((i) => `<li><b>${esc(i.subject)}</b><span class="sub ${i.severity === "error" ? "bad" : ""}" style="grid-column:2">${ISSUE_TYPES.find((t) => t[0] === i.severity)[1]}</span><span class="sub">${esc(i.message)}</span></li>`).join("")}</ul>` : `<p class="muted">Nothing here. The spreadsheets look clean.</p>`}</div></section>`;
   }
 
   function stepFix() {
-    const { plan, data } = R();
-    const groups = {};
+    const { plan, data } = R(), n = plan.unmatched.length, groups = {};
     plan.unmatched.forEach((u) => (groups[u.reason] = groups[u.reason] || []).push(u));
+    const opened = plan.unmatched.some((u) => u.club.id === state.fixClub) ? state.fixClub : null;
     const blocks = Object.entries(groups).map(([k, list]) => {
-      const [title, todo, tone] = PROBLEMS[k] || [k, [], "plain"];
-      return `<div class="card">
-        <div class="card-h"><h2>${title}</h2><span class="tag ${tone}">${plural(list.length, "club")}</span></div>
-        <div class="card-b"><b>What to do</b><ol class="todo-steps">${todo.map((t) => `<li>${t}</li>`).join("")}</ol></div>
-        ${list.map((u, i) => `<details class="problem" ${i === 0 ? "open" : ""}><summary><span><b>${esc(u.club.name)}</b> <span class="sub">${esc(u.club.region)}${u.club.months.length ? ` · free ${monthsText(u.club.months)}` : ""}</span></span>
-            <span class="sub">${u.suggestions.length ? plural(u.suggestions.length, "speaker") + " to try" : "No speaker to try"}</span></summary>
-          ${u.club.requests.length ? `<div class="sub">Asked for: ${esc(u.club.requests.map((q) => q.title || q.theme).join("; "))}</div>` : ""}
-          ${u.suggestions.length ? `<div class="options">${u.suggestions.map(([n, note]) => suggestionLine(u, n, note)).join("")}</div>` : ""}</details>`).join("")}
-      </div>`;
+      const [title, todo] = PROBLEMS[k] || [k, []];
+      return `<section class="reason"><div><div class="n">${list.length}</div><h2>${title}</h2><ol>${todo.map((t) => `<li>${t}</li>`).join("")}</ol></div>
+        <div>${list.map((u, i) => `<details class="problem" id="fix-${esc(u.club.id)}" ${(opened ? u.club.id === opened : i === 0) ? "open" : ""}><summary><b>${esc(u.club.name)}</b><span class="sub">${u.club.months.length ? `Free ${monthsText(u.club.months)}` : u.suggestions.length ? plural(u.suggestions.length, "speaker") + " to try" : "No speaker to try"}</span></summary><div class="in">
+          ${u.club.requests.length ? `<p class="sub">Asked for: ${esc(u.club.requests.map((q) => q.title || q.theme).join("; "))}</p>` : ""}
+          ${u.suggestions.length ? `<div class="options">${u.suggestions.map(([name, note]) => suggestionLine(u, name, note)).join("")}</div>` : `<p class="sub">No speaker comes close on both topic and month.</p>`}</div></details>`).join("")}</div></section>`;
     }).join("");
-    const pinNotes = plan.pin_notes.length ? `<div class="banner err">${plan.pin_notes.map(esc).join(" ")}</div>` : "";
-    const body = plan.unmatched.length
-      ? `${pinNotes}<div class="fixes">${blocks}${issuesCard(data)}</div>`
-      : `${pinNotes}<div class="banner">Every club has a speaker. There's nothing to fix.</div>${issuesCard(data)}`;
-    const n = plan.unmatched.length;
-    return frame("Step 4: Help the clubs that don't have a speaker yet", body,
-      n ? `${plural(n, "club")} couldn't be matched. They're grouped by reason below, with what to do for each. You can also go on and handle these later.` : "Every club has a suggested speaker.",
-      ["review", "Back"], ["results", "Next: Final plan"]);
+    setFoot(["review", "Back"], ["results", "Final plan"]);
+    return page(n ? `${plural(n, "club")} still ${n === 1 ? "needs" : "need"} a speaker` : "Every club has a speaker",
+      n ? "They're grouped by reason, with what to do for each. You can also go on and handle these later." : "There's nothing to fix.",
+      `${plan.pin_notes.length ? `<div class="banner err">${plan.pin_notes.map(esc).join(" ")}</div>` : ""}${blocks}${issuesCard(data)}`);
   }
 
   // ======================================================== step 5: final plan, tweak and download
-  function tweakPanel() {
-    const lv = state.opts.levels, preset = matchingPreset(lv);
-    return `<div class="card tweak"><div class="card-h"><h2>Fine-tune</h2>${changedLevels().length ? `<button class="link small" type="button" id="t-reset">Back to standard</button>` : `<span class="tag good">Standard</span>`}</div>
-      <div class="card-b tweak-b">
-        <p class="small muted">Change anything here and the plan, numbers and charts update straight away.</p>
-        <label class="colpick"><span>Plan</span><select id="t-plan">${PLAN_ORDER.map((k) => `<option value="${k}" ${state.opts.plan === k ? "selected" : ""}>${esc(Engine.MODES[k].label)}</option>`).join("")}</select></label>
-        <label class="colpick"><span>Quick setting</span><select id="t-preset"><option value="" ${preset ? "" : "selected"}>Custom</option>${Object.keys(PRESETS).map((n) => `<option ${preset === n ? "selected" : ""}>${n}</option>`).join("")}</select></label>
-        ${PRIORITIES.map(([, title, items]) => `<details class="tgroup"><summary>${title}</summary>${items.map(([k, label, summary, , explain]) => `<div class="prio">
-          <div class="prio-h"><span><b>${esc(label)}</b><span class="sub">${esc(summary)}</span></span>
-            <select data-level="${k}" aria-label="${esc(label)}">${LEVELS.map((l) => `<option ${lv[k] === l ? "selected" : ""}>${l}</option>`).join("")}</select></div>
-          <details class="what"><summary>What does this do?</summary><p>${esc(explain)}</p></details></div>`).join("")}</details>`).join("")}
-        <div class="tweak-io"><button class="btn small" type="button" id="save-settings">Save my settings</button><button class="btn small" type="button" id="load-settings">Load saved settings</button></div>
-      </div></div>`;
+  // The same sliders are used here and in Settings.
+  const prioSliders = (lv) => PRIORITIES.map(([, title, items]) => `<div><h3>${title}</h3>${items.map(([k, label, summary, , explain]) => `<div class="prio">
+      <label><span class="ph"><b>${esc(label)}</b><output class="${lv[k] === STANDARD_LEVELS[k] ? "" : "ch"}">${lv[k]}</output></span>
+        <input type="range" min="0" max="4" step="1" value="${LEVELS.indexOf(lv[k])}" data-level="${k}" aria-label="${esc(label)}" aria-valuetext="${lv[k]}"></label>
+      <details class="what"><summary>${esc(summary)}</summary><p>${esc(explain)}</p></details></div>`).join("")}</div>`).join("");
+  function slide(x) {
+    const l = LEVELS[+x.value], o = $("output", x.parentNode);
+    o.textContent = l; o.className = l === STANDARD_LEVELS[x.dataset.level] ? "" : "ch"; x.setAttribute("aria-valuetext", l);
+    return l;
+  }
+  const presetOptions = (preset) => `<option value="" ${preset ? "" : "selected"}>Custom</option>${Object.keys(PRESETS).map((n) => `<option ${preset === n ? "selected" : ""}>${n}</option>`).join("")}`;
+
+  // The finished season: every flight, how many talks each month holds, and the programme beside it.
+  function seasonPanel(ms) {
+    if (state.mo && !ms.some((m) => m.suggested_month === state.mo)) state.mo = null;
+    const by = Object.fromEntries(MONTHS.map((x) => [x, ms.filter((m) => m.suggested_month === x)])), max = Math.max(1, ...MONTHS.map((x) => by[x].length));
+    const { svg, away } = flightMap(ms);
+    const list = (state.mo ? [state.mo] : MONTHS.filter((x) => by[x].length)).map((x) => `<h3>${x}</h3><ul>${by[x].map((m) => `<li><b>${esc(m.pair.club.name)}</b><span>${esc(m.pair.prof.name)}<br><span class="sub">${esc(talkOf(m.pair))}</span></span></li>`).join("")}</ul>`).join("");
+    return `<section class="season on-navy"><div class="map" id="map">
+        <div class="mbar" role="group" aria-label="Talks by month">${MONTHS.map((x) => `<button type="button" data-mo="${x}" aria-pressed="${state.mo === x}" aria-label="${x}: ${plural(by[x].length, "talk")}" ${by[x].length ? "" : "disabled"}><span class="v"><span>${by[x].length || ""}</span><i style="height:${(30 * by[x].length / max).toFixed(0)}px"></i></span><span class="t">${x.slice(0, 3)}</span></button>`).join("")}</div>
+        ${svg}
+        <p class="map-read" id="map-read">Choose a city or a month.${away.length ? ` Not on the map: ${esc(away.join(", "))}.` : ""}</p></div>
+      <div class="prog"><div id="prog" tabindex="0" aria-label="Talks in order">${list}${state.mo ? `<button class="link" type="button" data-mo="${state.mo}" style="margin-top:16px">Show the whole season</button>` : ""}</div></div></section>`;
   }
 
   function stepResults() {
-    const { plan } = R(), s = plan.summary, base = baseline(), b = base.summary;
-    const delta = (k, higher) => { const d = s[k] - b[k]; return d ? `<span class="d ${(d > 0) === higher ? "good" : "bad"}" title="Compared with standard settings">${d > 0 ? "+" : "−"}${Math.abs(d)}</span>` : ""; };
+    const { plan } = R(), s = plan.summary, base = baseline(), b = base.summary, lv = state.opts.levels, ms = plan.matches;
+    const fig = (k, label, higher, of) => { const d = s[k] - b[k]; return `<div><dt>${label}</dt><dd>${s[k]}${of ? ` <small>of ${of}</small>` : ""}${d ? `<span class="d ${(d > 0) === higher ? "good" : "bad"}" title="Compared with standard settings">${d > 0 ? "+" : "−"}${Math.abs(d)}</span>` : ""}</dd></div>`; };
     const basePairs = new Map(base.matches.map((m) => [m.pair.club.id, m.pair.prof.name]));
-    const changed = plan.matches.filter((m) => basePairs.get(m.pair.club.id) !== m.pair.prof.name).length
-      + base.matches.filter((m) => !plan.matches.some((x) => x.pair.club.id === m.pair.club.id)).length;
-    const kpis = `<div class="kpis">
-      <div class="card stat"><span>Clubs with a speaker</span><b>${s.clubs_matched}${delta("clubs_matched", true)} <small>of ${s.clubs_total}</small></b></div>
-      <div class="card stat"><span>Got the talk they ranked 1st</span><b>${s.first_choice_lectures}${delta("first_choice_lectures", true)}</b></div>
-      <div class="card stat"><span>Repeat speakers</span><b>${s.repeat_speakers}${delta("repeat_speakers", false)}</b></div>
-      <div class="card stat"><span>Faculty giving talks</span><b>${s.profs_used}${delta("profs_used", true)}</b></div></div>`;
-    const ms = plan.matches;
-    const tabs = [["month", "Talks by month"], ["choice", "Club's ranking of its talk"], ["region", "Map of talks"], ["busy", "Busiest professors"]];
-    const chart = {
-      month: () => bars(countsOf(ms.map((m) => m.suggested_month), MONTHS), { unit: "talks" }),
-      choice: () => bars(countsOf(ms.map((m) => (m.pair.lectures.length ? Engine.ordinal(m.pair.lectures[0][0]) + " choice" : "Same topic, other talk")), ["1st choice", "2nd choice", "3rd choice", "4th choice", "5th choice", "Same topic, other talk"]), { unit: "clubs" }),
-      region: () => mapChart(ms),
-      busy: () => bars(countsOf(ms.map((m) => m.pair.prof.name)).slice(0, 10), { unit: "talks" }),
-    }[state.resTab]();
-    const changedLine = changed || changedLevels().length || state.pins.length
-      ? `<p class="small muted">${changed ? `${plural(changed, "club has", "clubs have")} a different speaker than the ${esc(plan.label)} plan with standard settings.` : (state.opts.plan === "recommended" ? "Your changes didn't move any speakers. Recommended always serves the most clubs and 1st choices first, so priorities only break ties. Pick Best fit or Balanced under Plan to see priorities make a bigger difference." : "Your changes didn't move any speakers.")} The small green and red numbers compare with standard settings.</p>` : "";
-    const body = `<div class="results">
-      ${tweakPanel()}
-      <div class="res-main">
-        ${kpis}
-        ${changedLine}
-        <div class="card dlcard"><div class="card-b dlrow">
-          <div><b>Download the final plan</b><div class="sub">One Excel file: matches, clubs that need attention, each speaker's load, all plans compared, a data check and the settings used.</div></div>
-          <div class="dlbtns"><button class="btn primary" type="button" id="dl-xlsx">Download Excel workbook</button><button class="btn small" type="button" id="dl-csv">Matches only (CSV)</button></div>
-          <p class="small muted" id="dl-note" hidden>Saving files isn't available in this view. Open the page in your browser to download.</p></div></div>
-        <div class="card"><div class="card-h"><h2>The ${esc(plan.label)} plan at a glance</h2>
-          <div class="seg" role="group" aria-label="Chart">${tabs.map(([k, l]) => `<button type="button" data-restab="${k}" aria-pressed="${state.resTab === k}">${l}</button>`).join("")}</div></div>
-          <div class="card-b chart-b">${chart}</div></div>
-      </div></div>`;
-    return frame("Step 5: Your final plan", body,
-      "Here's the finished plan. Try different settings under Fine-tune to see what works best: the numbers and charts update as you go. When you're happy, download it.",
-      ["fix", "Back"], null);
+    const changed = ms.filter((m) => basePairs.get(m.pair.club.id) !== m.pair.prof.name).length
+      + base.matches.filter((m) => !ms.some((x) => x.pair.club.id === m.pair.club.id)).length;
+    const line = changed || changedLevels().length || state.pins.length
+      ? (changed ? `${plural(changed, "club has", "clubs have")} a different speaker than with standard settings. The small numbers above show the difference.` : (state.opts.plan === "recommended" ? "Your changes didn't move any speakers. Recommended always serves the most clubs and 1st choices first, so priorities only break ties. Best fit and Balanced respond more." : "Your changes didn't move any speakers.")) : "Move anything here and the plan above updates straight away.";
+    setFoot(["fix", "Back"]);
+    return page(`The ${esc(plan.label)} plan is ready`, "The workbook holds the matches, the clubs that need attention, each speaker's load, all five plans compared, a data check and the settings used.",
+      `<dl class="figs">${fig("clubs_matched", "Clubs with a speaker", true, s.clubs_total)}${fig("first_choice_lectures", "Got their 1st choice", true)}${fig("repeat_speakers", "Repeat speakers", false)}${fig("profs_used", "Faculty giving talks", true)}</dl>
+      ${seasonPanel(ms)}
+      <section style="display:grid;gap:24px"><div class="tune-h"><div><h2>Fine-tune</h2><p class="muted" aria-live="polite">${line}</p></div>
+          <label class="colpick"><span>Plan</span><select id="t-plan">${PLAN_ORDER.map((k) => `<option value="${k}" ${state.opts.plan === k ? "selected" : ""}>${esc(Engine.MODES[k].label)}</option>`).join("")}</select></label>
+          <label class="colpick"><span>Quick setting</span><select id="t-preset">${presetOptions(matchingPreset(lv))}</select></label></div>
+        <div class="tune">${prioSliders(lv)}</div>
+        <div class="dlbtns"><button class="btn" type="button" id="t-reset" ${changedLevels().length ? "" : "disabled"}>Back to standard</button><button class="btn" type="button" id="save-settings">Save my settings</button><button class="btn" type="button" id="load-settings">Load saved settings</button></div></section>
+      <section class="duo"><div><h2>Which choice clubs got</h2>${bars(countsOf(ms.map((m) => (m.pair.lectures.length ? Engine.ordinal(m.pair.lectures[0][0]) + " choice" : "Same topic, other talk")), ["1st choice", "2nd choice", "3rd choice", "4th choice", "5th choice", "Same topic, other talk"]))}</div>
+        <div><h2>Busiest professors</h2>${bars(countsOf(ms.map((m) => m.pair.prof.name)).slice(0, 8))}</div></section>`,
+      `<div><div class="dlbtns"><button class="btn primary" type="button" id="dl-xlsx">Download Excel workbook</button><button class="btn" type="button" id="dl-csv">Matches only (CSV)</button></div><p class="small" id="dl-note" hidden>Saving files isn't available in this view. Open the page in your browser to download.</p></div>`);
   }
 
   // ======================================================== overlays
@@ -1196,15 +1122,11 @@ const SAMPLE = /*SAMPLE*/;
     return o;
   }
   function closeModal() { $("#overlay").hidden = true; $("#overlay").innerHTML = ""; }
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#overlay").hidden) closeModal(); });
+  document.addEventListener("keydown", (e) => { if (e.key !== "Escape") return; if (!$("#overlay").hidden) closeModal(); else if (state.open) shut(); });
 
   function settingsPriorities(lv, preset) {
-    return `<div class="q"><b>Quick setting</b><select id="m-preset" class="wide-select"><option value="" ${preset ? "" : "selected"}>Custom</option>${Object.keys(PRESETS).map((n) => `<option ${preset === n ? "selected" : ""}>${n}</option>`).join("")}</select>
-      <span class="small muted">These decide who wins when two clubs want the same speaker. “Standard” is what most people should use.</span></div>
-      ${PRIORITIES.map(([, title, items]) => `<div class="q"><b>${title}</b><div class="prios">${items.map(([k, label, summary, , explain]) => `<div class="prio">
-        <div class="prio-h"><span><b>${esc(label)}</b><span class="sub">${esc(summary)}</span></span>
-          <select data-level="${k}" aria-label="${esc(label)}">${LEVELS.map((l) => `<option ${lv[k] === l ? "selected" : ""}>${l}</option>`).join("")}</select></div>
-        <details class="what"><summary>What does this do?</summary><p>${esc(explain)}</p></details></div>`).join("")}</div></div>`).join("")}`;
+    return `<div class="q"><label for="m-preset"><b>Quick setting</b></label><select id="m-preset" class="wide-select">${presetOptions(preset)}</select>
+      <span class="small muted">These decide who wins when two clubs want the same speaker. “Standard” is what most people should use.</span></div>${prioSliders(lv)}`;
   }
 
   function settingsColumns() {
@@ -1219,16 +1141,16 @@ const SAMPLE = /*SAMPLE*/;
     const pending = { levels: Object.assign({}, state.opts.levels), columns: JSON.parse(JSON.stringify(state.columns)) };
     const tabs = [["prio", "Priorities"], ["cols", "Spreadsheet columns"]];
     const body = () => (state.setTab === "prio" ? settingsPriorities(pending.levels, matchingPreset(pending.levels)) : settingsColumns());
-    const m = openModal(`<div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="set-t">
+    const m = openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="set-t">
       <div class="modal-h"><div><h2 id="set-t">Settings</h2><p class="muted small">Most people never need to change these. The recommended settings are already on.</p></div><button class="x" type="button" data-close aria-label="Close">×</button></div>
       <div class="modal-tabs seg" role="tablist">${tabs.map(([k, l]) => `<button type="button" role="tab" data-settab="${k}" aria-pressed="${state.setTab === k}">${l}</button>`).join("")}</div>
       <div class="modal-b" id="set-body">${body()}</div>
-      <div class="modal-f"><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="reset">Back to standard</button><button class="btn" type="button" id="m-save">Save my settings</button><button class="btn" type="button" id="m-load">Load saved settings</button></span><button class="btn primary" type="button" id="apply">Apply</button></div>
+      <div class="modal-f"><span><button class="btn" type="button" id="reset">Back to standard</button><button class="btn" type="button" id="m-save">Save my settings</button><button class="btn" type="button" id="m-load">Load saved settings</button></span><button class="btn primary" type="button" id="apply">Apply</button></div>
     </div>`);
     const bind = () => {
       const pr = $("#m-preset", m);
       if (pr) pr.onchange = () => { if (pr.value) { pending.levels = presetLevels(pr.value); $("#set-body", m).innerHTML = body(); bind(); } };
-      $$("select[data-level]", m).forEach((s) => s.onchange = () => { pending.levels[s.dataset.level] = s.value; const p = $("#m-preset", m); if (p) p.value = matchingPreset(pending.levels) || ""; });
+      $$("input[data-level]", m).forEach((s) => s.oninput = () => { pending.levels[s.dataset.level] = slide(s); const p = $("#m-preset", m); if (p) p.value = matchingPreset(pending.levels) || ""; });
       bindColumnPickers(m, pending.columns);
     };
     $$("[data-settab]", m).forEach((b) => b.onclick = () => {
@@ -1282,7 +1204,7 @@ const SAMPLE = /*SAMPLE*/;
 
   function openHelp() {
     openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="help-t">
-      <div class="modal-h"><h2 id="help-t">How this works</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+      <div class="modal-h"><h2 id="help-t">How matching works</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
       <div class="modal-b">
         <div class="help-sec"><h3>Five steps</h3><ol>
           <li><b>Add files:</b> drag in the club requests, faculty responses and lecture list. Excel or CSV both work.</li>
@@ -1302,7 +1224,7 @@ const SAMPLE = /*SAMPLE*/;
           <p class="small muted">Each goal counts for more than everything below it.</p></div>
         <div class="help-sec"><h3>Common questions</h3><ul>
           <li><b>Why does a club have no speaker?</b> Usually the club didn't send a request form, or the speakers it wanted were fully booked. Step 4 says which.</li>
-          <li><b>Can I change a match?</b> Yes. In Step 3, click the club and pick from “Other speakers who could do this.” Everything else adjusts.</li>
+          <li><b>Can I change a match?</b> Yes. In Step 3, click the club and pick from “Other speakers who could do this”. Everything else adjusts.</li>
           <li><b>Can I keep my settings for next year?</b> Yes. Use “Save my settings” on the Final plan page or in Settings, and load the file next time.</li>
           <li><b>A column in our spreadsheet has a new name.</b> Small changes are handled automatically. If one can't be found, Step 1 asks you to pick it.</li>
           <li><b>Are my files uploaded anywhere?</b> No. Everything happens in this browser window.</li></ul></div>
@@ -1318,10 +1240,14 @@ const SAMPLE = /*SAMPLE*/;
   function wire(s) {
     wireMap(s);
     $$("[data-go]", s).forEach((b) => b.onclick = () => go(b.dataset.go));
-    $$("[data-view]", s).forEach((b) => b.onclick = () => { state.view = b.dataset.view; state.q = ""; render(); });
-    $$("[data-planview]", s).forEach((b) => b.onclick = () => { state.planView = b.dataset.planview; render(); });
+    $$("[data-view]", s).forEach((b) => b.onclick = () => { state.view = b.dataset.view; state.q = ""; render(); $("#rows").scrollTop = 0; });
+    $$("[data-sort]", s).forEach((b) => b.onclick = () => { state.sort = b.dataset.sort; render(); $("#rows").scrollTop = 0; });
+    $$(".plans.pick tbody tr", s).forEach((tr) => tr.onclick = (e) => { if (!e.target.closest("label")) $("input", tr).click(); });
+    $$("[data-fix]", s).forEach((b) => b.onclick = () => openFix(b.dataset.fix));
+    $$("[data-mo]", s).forEach((b) => b.onclick = () => { state.mo = state.mo === b.dataset.mo ? null : b.dataset.mo; render(); $("#prog").scrollTop = 0; });
+    if (state.step === "results" && state.mo) $$(".arc", s).forEach((g) => g.classList.add(g.dataset.arc === state.mo ? "lit" : "dim"));
+    $$("[data-shut]", s).forEach((b) => b.onclick = shut);
     $$("[data-issues]", s).forEach((b) => b.onclick = () => { state.issueView = b.dataset.issues; render(); });
-    $$("[data-restab]", s).forEach((b) => b.onclick = () => { state.resTab = b.dataset.restab; render(); });
     $$("[data-pin]", s).forEach((b) => b.onclick = () => pin(b.dataset.pin, b.dataset.prof));
     $$("input[name=plan]", s).forEach((r) => r.onchange = () => { state.opts.plan = r.value; rerun(); toast(`${Engine.MODES[r.value].label} plan chosen`); });
     bindColumnPickers(s, state.columns);
@@ -1329,23 +1255,23 @@ const SAMPLE = /*SAMPLE*/;
     const tp = $("#t-plan", s); if (tp) tp.onchange = () => { state.opts.plan = tp.value; rerun(); };
     const tr = $("#t-preset", s); if (tr) tr.onchange = () => { if (tr.value) { state.opts.levels = presetLevels(tr.value); rerun(); } };
     if (state.step === "results") {
-      $$("select[data-level]", s).forEach((x) => x.onchange = () => { state.opts.levels = Object.assign({}, state.opts.levels, { [x.dataset.level]: x.value }); const open = $$("details.tgroup", s).map((d) => d.open); rerun(); $$("details.tgroup").forEach((d, i) => { d.open = open[i]; }); });
+      $$("input[data-level]", s).forEach((x) => {
+        x.oninput = () => slide(x);
+        x.onchange = () => {
+          state.opts.levels = Object.assign({}, state.opts.levels, { [x.dataset.level]: LEVELS[+x.value] });
+          rerun();
+          $(`#stage input[data-level="${x.dataset.level}"]`).focus({ preventScroll: true });
+        };
+      });
       const rs = $("#t-reset", s); if (rs) rs.onclick = () => { state.opts.levels = Object.assign({}, STANDARD_LEVELS); rerun(); toast("Back to standard settings"); };
       const sv = $("#save-settings", s); if (sv) sv.onclick = () => saveSettings(state.opts.levels, state.columns);
       const ld = $("#load-settings", s); if (ld) ld.onclick = () => $("#settings-input").click();
     }
     const keep = $("#keep", s);
     if (keep) keep.onchange = () => { if (keep.checked) pin(keep.dataset.club, keep.dataset.prof); else { unpin(keep.dataset.club); toast("The matcher may change this pairing again"); } };
-    $$("tr[data-sel]", s).forEach((tr) => {
-      const pick = () => { state.sel = tr.dataset.sel; refreshDetail(clubDetail); };
-      tr.onclick = pick; tr.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } };
-    });
-    $$("tr[data-prof-sel]", s).forEach((tr) => {
-      const pick = () => { state.selProf = tr.dataset.profSel; render(); };
-      tr.onclick = pick; tr.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } };
-    });
+    wireRows(s);
     const q = $("#q", s);
-    if (q) q.oninput = (e) => { state.q = e.target.value; const pos = e.target.selectionStart; render(); const nq = $("#q"); nq.focus(); nq.setSelectionRange(pos, pos); };
+    if (q) q.oninput = () => { state.q = q.value; const box = $("#rows"); box.innerHTML = state.view === "clubs" ? clubRows() : speakerRows(); box.scrollTop = 0; wireRows(box); };
     const drop = $("#drop", s);
     if (drop) {
       ["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
@@ -1353,8 +1279,11 @@ const SAMPLE = /*SAMPLE*/;
       drop.addEventListener("drop", (e) => takeFiles([...e.dataTransfer.files]));
       $("#choose", s).onclick = () => $("#file-input").click();
     }
-    const us = $("#use-sample", s);
-    if (us) us.onclick = () => { state.files = { club: SAMPLE.club, prof: SAMPLE.prof, lecture: SAMPLE.lecture }; state.usingSample = true; state.uploadMsg = null; state.pins = []; state.columns = { club: {}, prof: {}, lecture: {} }; rerun(); toast("2026 files loaded"); };
+    $$("[data-sample]", s).forEach((b) => b.onclick = () => {
+      state.files = { club: SAMPLE.club, prof: SAMPLE.prof, lecture: SAMPLE.lecture };
+      state.usingSample = true; state.uploadMsg = null; state.pins = []; state.columns = { club: {}, prof: {}, lecture: {} };
+      rerun(); go("plan"); toast(`Loaded ${SAMPLE_NAME}`);
+    });
     const cf = $("#clear-files", s);
     if (cf) cf.onclick = () => { state.files = { club: null, prof: null, lecture: null }; state.names = {}; state.usingSample = false; state.pins = []; state.uploadMsg = null; state.columns = { club: {}, prof: {}, lecture: {} }; rerun(); };
     const x = $("#dl-xlsx", s); if (x) x.onclick = downloadXlsx;
@@ -1362,12 +1291,30 @@ const SAMPLE = /*SAMPLE*/;
     if (state.step === "results") checkDownloads();
   }
 
-  function refreshDetail(fn) {
-    $$("tr[data-sel]").forEach((tr) => tr.setAttribute("aria-selected", String(tr.dataset.sel === state.sel)));
+  function wireRows(s) {
+    $$("[data-sel]", s).forEach((b) => b.onclick = () => { state.sel = b.dataset.sel; showDetail(clubDetail, b); });
+    $$("[data-prof-sel]", s).forEach((b) => b.onclick = () => { state.selProf = b.dataset.profSel; showDetail(profDetail, b); });
+    if (s.id === "rows") $$("[data-fix]", s).forEach((b) => b.onclick = () => openFix(b.dataset.fix));
+  }
+  // Beside the sheet on a wide screen; over it, with a way back, on a small one.
+  function showDetail(fn, row) {
+    $$("button.row[aria-pressed]").forEach((b) => b.setAttribute("aria-pressed", String(b === row)));
     const d = $("#detail");
-    d.innerHTML = fn();
+    d.innerHTML = fn(); d.scrollTop = 0; state.open = true; d.classList.add("show");
     wire(d);
-    if (window.matchMedia("(max-width: 900px)").matches) d.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (getComputedStyle(d).position === "fixed") $("[data-shut]", d).focus();
+  }
+  function shut() {
+    state.open = false;
+    const d = $("#detail"), row = $('button.row[aria-pressed="true"]');
+    if (d) d.classList.remove("show");
+    if (row) row.focus();
+  }
+  function openFix(id) {
+    state.fixClub = id;
+    go("fix");
+    const d = document.getElementById("fix-" + id);
+    if (d) d.scrollIntoView({ block: "center" });
   }
 
   // ======================================================== files

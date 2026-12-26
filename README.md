@@ -6,7 +6,7 @@
 
 This is the tool I built to match Notre Dame professors with the alumni clubs that want them to speak. Clubs rank the lectures they want, professors say when and how often they can travel, and it finds the set of matches that scores highest overall.
 
-![The finished plan for an invented season, with talks mapped by state](ui/preview.png)
+![An invented season on one sheet: a row for each club, a column for each month, gold on the month suggested](ui/preview.png)
 
 Built by Kaza-Zack Kazirukanyo for the Notre Dame Alumni Association, whose staff have tested it. It started as a Data Structures project, which is kept in [`legacy/`](legacy).
 
@@ -76,33 +76,35 @@ The season in [`examples/`](examples) is made up. The real files hold personal d
 
 Open the matcher page in a web browser. Nothing needs installing.
 
-The first page explains what the tool does and shows the plans side by side (each
-column is a complete plan, with a gold ★ on the best result in each row). Press
-**Start matching** to go through five steps:
+The first page maps a made-up season and shows what each plan gives you. Press
+**Try a made-up season** to see every step working, or **Add your spreadsheets** to
+start. The header keeps the five steps in view, with where each one stands:
 
 1. **Add files.** Drag in the three spreadsheets: the club requests (`club_info`),
    the faculty responses (`prof_info`) and the lecture list (`lecture_info`).
    Excel (.xlsx) or CSV both work, in any order. If a column has been renamed and
    can't be found, the page asks you to pick it from a list.
-2. **Choose a plan.** Compare every plan as cards or charts. Recommended is picked
-   for you, and "Why Recommended?" lists what it gains over the others.
-3. **Review matches.** Every club gets a suggested speaker and month. Click a club to
-   see why that speaker was picked. If you'd rather send someone else, press
-   **Choose instead** and the rest of the plan adjusts.
+2. **Choose a plan.** One row per plan, one column per measure, with a ★ on the best
+   in each column. Recommended is picked for you, and the page lists what it gains
+   over the others and what it gives up.
+3. **Review matches.** The whole season on one sheet: a row for each club, a column
+   for each month, gold on the month suggested. Click a club to see when each side is
+   free and why that speaker was picked. If you'd rather send someone else, press
+   **Choose** beside another speaker and the rest of the plan adjusts.
 4. **Fix problems.** Clubs without a speaker are grouped by reason, with what to do
    and which speakers to try. A list of spreadsheet issues can be filtered by
    Must fix, Worth a look and For your information.
-5. **Final plan.** Fine-tune the plan, quick setting and each of the 11 priorities
-   and watch the numbers and charts (talks by month, choice, region, busiest
-   professors) update. Save or load your settings, then download one Excel
-   workbook with the matches, the clubs that need attention, each speaker's load,
-   a comparison of every plan, a data check and the settings used.
+5. **Final plan.** See the season on a map and month by month, then fine-tune the
+   plan, quick setting and each of the 11 priorities and watch it update. Save or load
+   your settings, then download one Excel workbook with the matches, the clubs that
+   need attention, each speaker's load, a comparison of every plan, a data check and
+   the settings used.
 
-**Settings** (top right) holds the same priorities, each with a "What does this
-do?" note, plus the spreadsheet column picker.
+**Settings** (top right) holds the same priorities, each with a note on what it does,
+plus the spreadsheet column picker.
 
 The page is `web/index.html`; `make page` also copies it to `docs/index.html`, which GitHub Pages serves (Settings → Pages → Deploy from branch → main, /docs). Files are read inside the browser and never uploaded,
-and the page contains no club or faculty data. The JavaScript in `web/engine.js` is a
+and the only season in the page is the invented one from `examples/`. The JavaScript in `web/engine.js` is a
 line-by-line copy of the Python engine below; `node web/parity_check.js` confirms
 both give identical plans.
 

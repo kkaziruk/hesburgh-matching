@@ -2,7 +2,7 @@
 
 The sample keeps only the columns the matcher reads (no emails, phones or addresses).
 Run: python3 build_page.py              (private page with the 2026 sample)
-     python3 build_page.py --no-sample  (index.html, no data, for the repository)
+     python3 build_page.py --no-sample  (index.html with the invented season in examples/, for the repository)
 """
 import csv, io, json, os, sys
 
@@ -34,12 +34,17 @@ def trimmed(path, cols):
 
 
 def build(out, with_sample=True):
-    sample = {k: trimmed(os.path.join(DATA, f), cols) for k, (f, cols) in KEEP.items()} if with_sample else None
+    if with_sample:
+        sample, name = {k: trimmed(os.path.join(DATA, f), cols) for k, (f, cols) in KEEP.items()}, "the 2026 files"
+    else:  # the public page only ever carries the invented season
+        examples = os.path.join(os.path.dirname(HERE), "examples")
+        sample = {k: open(os.path.join(examples, f), encoding="utf-8-sig").read() for k, (f, _) in KEEP.items()}
+        name = "a made-up season"
     page = open(os.path.join(HERE, "page_template.html"), encoding="utf-8").read()
     engine = open(os.path.join(HERE, "engine.js"), encoding="utf-8").read()
     blob = json.dumps(sample).replace("</", "<\\/")
     states = open(os.path.join(HERE, "us_states.json"), encoding="utf-8").read().strip()
-    page = page.replace("/*ENGINE*/", engine).replace("/*SAMPLE*/", blob).replace("/*STATES*/", states)
+    page = page.replace("/*ENGINE*/", engine).replace("/*SAMPLE*/", blob).replace("/*SAMPLE_NAME*/", json.dumps(name)).replace("/*STATES*/", states)
     if not with_sample:
         # A plain web page (GitHub Pages) needs its own document skeleton; the artifact host adds one.
         page = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
@@ -51,7 +56,7 @@ def build(out, with_sample=True):
 
 
 if __name__ == "__main__":
-    # --no-sample leaves the 2026 files out, for the public copy (index.html in the repository).
+    # --no-sample swaps the 2026 files for the invented season, for the public copy (index.html in the repository).
     if "--no-sample" in sys.argv:
         build(sys.argv[sys.argv.index("--no-sample") + 1] if len(sys.argv) > sys.argv.index("--no-sample") + 1 else os.path.join(HERE, "index.html"), False)
     else:
