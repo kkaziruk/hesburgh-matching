@@ -1,4 +1,4 @@
-![Hesburgh Lecture Matching assigns professors to alumni clubs](docs/header.png)
+![Hesburgh Lecture Matching: exact constrained assignment of 41 professors to 52 clubs](docs/header.png)
 
 # Hesburgh Lecture Matching
 
@@ -41,13 +41,13 @@ Taking the strongest pair first sends X to A for 9 and leaves B with nobody. Sen
 
 ## How it is solved
 
-**Exactly.** The [solver](engine/solver.py) is a Hungarian algorithm written in plain Python. For the values it is given, no other assignment scores higher. The tests compare it with brute force.
+**Exact solver.** The [solver](engine/solver.py) is a Hungarian algorithm written in plain Python. For the values it is given, no other assignment scores higher. The tests compare it with brute force.
 
-**Under several definitions of best.** Serving the most clubs, honoring first choices and spreading the work across faculty pull against each other. The engine solves the problem once for each goal and shows what every plan gives up.
+**Several objectives.** Serving the most clubs, honoring first choices and spreading the work across faculty pull against each other. The engine solves the problem once for each goal and shows what every plan gives up.
 
-**From imperfect data.** Survey exports arrive with misspelled names, renamed columns and two kinds of apostrophe. The loader matches names forgivingly and reports every repair.
+**Data repair.** Survey exports arrive with misspelled names, renamed columns and two kinds of apostrophe. The loader matches names forgivingly and reports every repair.
 
-**Twice, with one answer.** The engine also exists in JavaScript, so staff can use it with nothing to install. A [parity check](web/parity_check.js) runs both and fails if any plan, score or reason differs.
+**Two implementations.** The engine also exists in JavaScript, so staff can use it with nothing to install. A [parity check](web/parity_check.js) runs both and fails if any plan, score or reason differs.
 
 ## Results on the 2026 season
 
