@@ -1,24 +1,53 @@
-![Hesburgh matching decides which professor speaks at which alumni club](docs/header.png)
+![Hesburgh Lecture Matching assigns professors to alumni clubs](docs/header.png)
 
-# Hesburgh Lecture matching
+# Hesburgh Lecture Matching
 
-Every year Notre Dame's Alumni Association sends faculty to speak at alumni clubs. Clubs rank the lectures they want and say which months they are free. Professors say what they will speak on, when, how often and where they would like to go. This program turns three messy spreadsheets into several complete schedules, side by side, and explains every match.
+An exact optimizer for a constrained assignment problem: which of 41 professors should speak at which of 52 Notre Dame alumni clubs, when each club ranks the lectures it wants, each professor limits how often, when and where they will travel, and every assignment changes what is left for everyone else.
 
 **[Open the matcher](https://kkaziruk.github.io/hesburgh-matching/)** in a browser. Files are read on your own computer and never uploaded.
 
 ![Four views of the staff app](ui/preview.png)
 
-Built by Zack Kazirukanyo for the Notre Dame Alumni Association, whose staff have tested it. It started as a Data Structures project, which is kept in [`legacy/`](legacy). Claude wrote much of the current engine and pages under Zack's direction.
+Built by Kaza-Zack Kazirukanyo for the Notre Dame Alumni Association, whose staff have tested it. It started as a Data Structures project, which is kept in [`legacy/`](legacy).
 
-## What makes it hard
+## The problem
 
-**The obvious method is not the best one.** The first version was greedy: take the strongest match, remove both sides, repeat. An early choice can block two better ones later. The current [solver](engine/solver.py) is an exact Hungarian algorithm in plain Python. It gives each professor one seat per event they offered, so a second or third event can cost more than the first. The tests compare it with brute force.
+Give each club at most one professor, and each professor no more events than they offered. A pairing is allowed only if the two share a free month and the professor offers a lecture or theme the club asked for. Among all the assignments that satisfy this, find the one with the highest total value:
 
-**"Best" is a choice.** Serving the most clubs, honoring first choices and spreading the work across faculty pull against each other. Rather than hide that in one score, the engine builds a plan for each goal and shows what each one gives up.
+$$
+\max_{x}\ \sum_{c,p,k} \left(v_{cp} - s_{pk}\right) x_{cpk}
+$$
 
-**Real spreadsheets are broken.** Names are misspelled, columns are renamed, and apostrophes come in two shapes. The loader repairs what it can and reports every repair.
+$$
+\sum_{p,k} x_{cpk} \le 1 \quad \forall c
+\qquad
+\sum_{c} x_{cpk} \le 1 \quad \forall p,\ k \le m_p
+\qquad
+x_{cpk} \in \{0,1\}
+$$
 
-**Two engines, one answer.** Staff needed a page with nothing to install, so the engine also exists in JavaScript. A [parity check](web/parity_check.js) runs both and fails if any plan, score or reason differs.
+- $v_{cp}$ is the value of sending professor $p$ to club $c$: how highly the club ranked the lecture, how well the topics fit, the professor's travel wishes, and a penalty if the club has already hosted them.
+- $m_p$ is the number of events professor $p$ offered. Each one is a separate seat $k$.
+- $s_{pk}$ is the cost of a seat. It rises with $k$, so a third event has to earn more than a first.
+
+### Why taking the best match first fails
+
+| Value | Professor X | Professor Y |
+|---|---|---|
+| Club A | 9 | 8 |
+| Club B | 7 | not possible |
+
+Taking the strongest pair first sends X to A for 9 and leaves B with nobody. Sending Y to A and X to B is worth 15 and serves both. In a full season these conflicts chain through dozens of clubs, so no pair can be judged on its own.
+
+## How it is solved
+
+**Exactly.** The [solver](engine/solver.py) is a Hungarian algorithm written in plain Python. For the values it is given, no other assignment scores higher. The tests compare it with brute force.
+
+**Under several definitions of best.** Serving the most clubs, honoring first choices and spreading the work across faculty pull against each other. The engine solves the problem once for each goal and shows what every plan gives up.
+
+**From imperfect data.** Survey exports arrive with misspelled names, renamed columns and two kinds of apostrophe. The loader matches names forgivingly and reports every repair.
+
+**Twice, with one answer.** The engine also exists in JavaScript, so staff can use it with nothing to install. A [parity check](web/parity_check.js) runs both and fails if any plan, score or reason differs.
 
 ## Results on the 2026 season
 
