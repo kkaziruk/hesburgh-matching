@@ -1,425 +1,117 @@
-<title>Hesburgh Lecture Matcher</title>
+<title>Hesburgh Lecture Matching</title>
+<meta name="claude:search" content="A tool that matches Notre Dame professors with alumni clubs for a season of lectures. Staff add three spreadsheets, choose a speaker for the clubs that have none, and download an Excel file. One job per screen, in a navy or a white theme.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=Public+Sans:wght@400;500;600;700&display=swap">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500&display=swap">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <style>
-/* Layout: a landing page that compares the plans, then a guided five-step tool. Navy header, a step bar under it, and one step on screen at a time with Back and Next at the bottom. */
+/* One job per screen. Two themes: navy with a serif title, white with a sans title. Everything optional is behind the Options link. */
 :root {
-  --bg: #f4f5f8;
-  --card: #ffffff;
-  --text: #14233c;
-  --text-2: #586379;
-  --line: #dde2ea;
-  --navy: #0c2340;
-  --navy-2: #1a3a66;
-  --on-navy: #ffffff;
-  --on-navy-2: #b9c4d8;
-  --gold: #c99700;
-  --gold-text: #7f6000;
-  --gold-soft: #fbf3dc;
-  --gold-line: #ecd9a1;
-  --good: #1d7a4a;
-  --good-soft: #e3f3ea;
-  --warn: #93560a;
-  --warn-soft: #fcefdc;
-  --bad: #b02a22;
-  --bad-soft: #fae3e0;
-  --shadow: 0 1px 2px rgba(12, 35, 64, .06), 0 6px 18px rgba(12, 35, 64, .06);
-  --serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
-  --sans: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --bg: #0c2340; --text: #ffffff; --text-2: #b7c4d9; --line: #36527c; --edge: #7f92b0; --hover: #17335a;
+  --btn: #ffffff; --on-btn: #0c2340; --btn-hover: #dfe6f0; --bad: #ffc9a8; --track: #36527c;
+  --title: 500 52px/1.08 Newsreader, Georgia, serif; --title-gap: 0; color-scheme: dark;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #0b1322; --card: #131d31; --text: #e9eef7; --text-2: #a1acc0; --line: #283550;
-    --navy: #08172e; --navy-2: #23477a; --on-navy: #ffffff; --on-navy-2: #a9b6cc;
-    --gold: #e0b443; --gold-text: #e9c460; --gold-soft: #2e2711; --gold-line: #5a4a1c;
-    --good: #72d39e; --good-soft: #143022; --warn: #f1b866; --warn-soft: #36280f; --bad: #ff8e85; --bad-soft: #3a1c1a;
-    --shadow: 0 1px 2px rgba(0, 0, 0, .35); color-scheme: dark;
-  }
+:root[data-look="white"] {
+  --bg: #ffffff; --text: #0c2340; --text-2: #55617a; --line: #d5dce6; --edge: #7b8aa3; --hover: #f1f4f8;
+  --btn: #0c2340; --on-btn: #ffffff; --btn-hover: #1c3d68; --bad: #a8321b; --track: #d5dce6;
+  --title: 600 46px/1.1 Figtree, system-ui, sans-serif; --title-gap: -.02em; color-scheme: light;
 }
-:root[data-theme="dark"] {
-  --bg: #0b1322; --card: #131d31; --text: #e9eef7; --text-2: #a1acc0; --line: #283550;
-  --navy: #08172e; --navy-2: #23477a; --on-navy: #ffffff; --on-navy-2: #a9b6cc;
-  --gold: #e0b443; --gold-text: #e9c460; --gold-soft: #2e2711; --gold-line: #5a4a1c;
-  --good: #72d39e; --good-soft: #143022; --warn: #f1b866; --warn-soft: #36280f; --bad: #ff8e85; --bad-soft: #3a1c1a;
-  --shadow: 0 1px 2px rgba(0, 0, 0, .35); color-scheme: dark;
-}
-* { box-sizing: border-box; }
-html, body { height: 100%; }
-body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 15px; line-height: 1.5; font-variant-numeric: tabular-nums; }
-button, input, select { font: inherit; color: inherit; }
-button { cursor: pointer; }
-:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
-h1, h2, h3 { font-family: var(--serif); font-weight: 600; margin: 0; text-wrap: balance; letter-spacing: -0.005em; }
-p { margin: 0; }
-.muted { color: var(--text-2); }
-.small { font-size: 13px; }
+*, *::before, *::after { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
-
-/* ---------- frame ---------- */
-.app { height: 100%; display: grid; grid-template-rows: auto auto 1fr; }
-.pad { padding-left: max(28px, env(safe-area-inset-left, 0px)); padding-right: max(28px, env(safe-area-inset-right, 0px)); }
-.head { background: var(--navy); color: var(--on-navy); display: flex; align-items: center; gap: 16px; padding-block: 14px; }
-.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.brand svg { flex: none; }
-.brand b { display: block; font-family: var(--serif); font-size: 19px; font-weight: 600; line-height: 1.2; }
-.brand span { display: block; font-size: 13px; color: var(--on-navy-2); }
-.head .spacer { flex: 1; }
-.head-btn { display: inline-flex; align-items: center; gap: 7px; border: 1px solid rgba(255, 255, 255, .25); background: transparent; color: var(--on-navy); border-radius: 8px; padding: 7px 13px; font-weight: 600; font-size: 14px; white-space: nowrap; }
-.head-btn:hover { background: rgba(255, 255, 255, .08); }
-
-.steps { background: var(--card); border-bottom: 1px solid var(--line); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.step { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; align-items: center; text-align: left; border: 0; border-bottom: 3px solid transparent; background: none; padding: 14px 16px 12px; min-width: 0; }
-.step:hover { background: var(--bg); }
-.step .num { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; border: 2px solid var(--line); color: var(--text-2); background: var(--card); }
-.step .what { display: block; font-weight: 700; font-size: 15px; }
-.step .hint { display: block; font-size: 12.5px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.step[aria-current="step"] { border-bottom-color: var(--gold); }
-.step[aria-current="step"] .num { background: var(--navy); border-color: var(--navy); color: var(--on-navy); }
-.step.done .num { background: var(--good); border-color: var(--good); color: var(--card); }
-.step:disabled { cursor: default; opacity: .55; }
-.step:disabled:hover { background: none; }
-
-.stage { min-height: 0; overflow: auto; padding-block: 22px 0; }
-.stage-inner { max-width: 1240px; margin: 0 auto; display: grid; gap: 18px; min-height: 100%; grid-template-rows: auto 1fr auto; }
-.intro { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: start; background: var(--gold-soft); border: 1px solid var(--gold-line); border-radius: 12px; padding: 14px 18px; }
-.intro .i { width: 26px; height: 26px; border-radius: 50%; background: var(--gold); color: #0c2340; display: grid; place-items: center; font-weight: 800; font-family: var(--serif); }
-.intro h1 { font-size: 22px; line-height: 1.25; }
-.intro p { margin-top: 4px; max-width: 90ch; }
-.foot { position: sticky; bottom: 0; display: flex; justify-content: space-between; gap: 12px; align-items: center; padding-block: 14px max(16px, env(safe-area-inset-bottom, 0px)); background: linear-gradient(to bottom, transparent, var(--bg) 30%); }
-
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 9px; padding: 10px 18px; font-weight: 600; font-size: 15px; white-space: nowrap; box-shadow: var(--shadow); }
-.btn:hover { border-color: var(--text-2); }
-.btn.primary { background: var(--navy); border-color: var(--navy); color: var(--on-navy); }
-.btn.primary:hover { background: var(--navy-2); }
-.btn.small { padding: 6px 12px; font-size: 13.5px; }
-.btn:disabled { opacity: .45; cursor: default; }
-.link { border: 0; background: none; padding: 0; font-weight: 600; color: var(--navy-2); text-decoration: underline; text-underline-offset: 3px; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .link { color: var(--gold-text); } }
-:root[data-theme="dark"] .link { color: var(--gold-text); }
-
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); min-width: 0; }
-.card-h { padding: 14px 18px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.card-h h2 { font-size: 18px; }
-.card-b { padding: 18px; }
-.tag { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 600; padding: 2px 10px; border-radius: 999px; white-space: nowrap; }
-.tag.good { background: var(--good-soft); color: var(--good); }
-.tag.warn { background: var(--warn-soft); color: var(--warn); }
-.tag.bad { background: var(--bad-soft); color: var(--bad); }
-.tag.gold { background: var(--gold-soft); color: var(--gold-text); }
-.tag.plain { border: 1px solid var(--line); color: var(--text-2); }
-
-/* ---------- step 1 ---------- */
-.upload { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
-.drop { border: 2px dashed var(--line); border-radius: 12px; padding: 34px 20px; display: grid; gap: 10px; justify-items: center; text-align: center; background: var(--card); transition: border-color .15s, background .15s; }
-.drop.over { border-color: var(--gold); background: var(--gold-soft); }
-.drop svg { color: var(--navy-2); }
-.drop strong { font-family: var(--serif); font-size: 21px; font-weight: 600; }
-.checklist { display: grid; }
-.need { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
-.need:last-child { border-bottom: 0; }
-.need .dot { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-size: 14px; font-weight: 700; color: var(--text-2); }
-.need.ok .dot { background: var(--good); border-color: var(--good); color: var(--card); }
-.need b { display: block; }
-.need .status { font-size: 13px; margin-top: 2px; color: var(--text-2); }
-.need.ok .status { color: var(--good); font-weight: 600; }
-.howto { display: grid; gap: 6px; font-size: 14px; }
-.howto ol { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
-.banner { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; justify-content: space-between; padding: 14px 18px; border-radius: 12px; background: var(--good-soft); color: var(--good); font-weight: 600; }
-.banner.err { background: var(--bad-soft); color: var(--bad); }
-
-/* ---------- step 2 ---------- */
-.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-.stat { padding: 10px 16px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; align-items: center; }
-.stat b { grid-column: 2; grid-row: 1 / span 2; }
-.stat b { font-family: var(--serif); font-size: 28px; font-weight: 600; line-height: 1.1; }
-.stat b small { font-size: 17px; color: var(--text-2); font-weight: 600; }
-.stat span { font-size: 13.5px; color: var(--text-2); }
-.stat .link { font-size: 13.5px; justify-self: start; }
-.review { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 18px; min-height: 0; align-items: start; }
-.listcard { display: grid; grid-template-rows: auto minmax(0, 1fr); max-height: calc(100vh - 480px); min-height: 340px; }
-.tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--line); }
-.search { flex: 1 1 200px; min-width: 0; padding: 9px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); }
-.seg { display: inline-grid; grid-auto-flow: column; border: 1px solid var(--line); border-radius: 9px; padding: 3px; background: var(--bg); }
-.seg button { border: 0; background: none; border-radius: 6px; padding: 6px 12px; font-weight: 600; font-size: 13.5px; color: var(--text-2); white-space: nowrap; }
-.seg button[aria-pressed="true"] { background: var(--card); color: var(--text); box-shadow: var(--shadow); }
-.scroll { overflow: auto; min-height: 0; }
-#detail { max-height: calc(100vh - 480px); min-height: 340px; overflow: auto; }
-.list { width: 100%; border-collapse: collapse; }
-.list th { position: sticky; top: 0; background: var(--card); text-align: left; font-size: 12.5px; font-weight: 600; color: var(--text-2); padding: 9px 14px; border-bottom: 1px solid var(--line); z-index: 1; }
-.list td { padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
-.list tr.row { cursor: pointer; }
-.list tr.row:hover td { background: var(--bg); }
-.list tr.row[aria-selected="true"] td { background: var(--gold-soft); }
-.list tr.row[aria-selected="true"] td:first-child { box-shadow: inset 4px 0 0 var(--gold); }
-.who { font-weight: 600; }
-.sub { font-size: 13px; color: var(--text-2); }
-.detail { display: grid; gap: 20px; }
-.detail .lead { font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--gold-text); }
-.detail h2 { font-size: 26px; line-height: 1.2; }
-.reasons { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.reasons li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; }
-.reasons .ic { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 800; background: var(--good-soft); color: var(--good); }
-.reasons .ic.w { background: var(--warn-soft); color: var(--warn); }
-.sec { display: grid; gap: 10px; }
-.sec h3 { font-family: var(--sans); font-size: 14px; font-weight: 700; }
-.cal { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; }
-.cal div { border: 1px solid var(--line); border-radius: 6px; text-align: center; padding: 6px 0 5px; font-size: 12px; color: var(--text-2); }
-.cal div.club { border-color: var(--text-2); }
-.cal div.both { background: var(--gold); border-color: var(--gold); color: #0c2340; font-weight: 700; }
-.cal-key { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12.5px; color: var(--text-2); }
-.cal-key i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; border: 1px solid var(--line); margin-right: 6px; vertical-align: -1px; }
-.cal-key i.club { border-color: var(--text-2); }
-.cal-key i.both { background: var(--gold); border-color: var(--gold); }
-.quote { border-left: 3px solid var(--gold); padding: 2px 0 2px 12px; color: var(--text-2); }
-.options { display: grid; gap: 10px; }
-.option { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 14px; align-items: center; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; }
-.option .nm { font-weight: 600; }
-.keep { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 10px; background: var(--bg); font-weight: 600; cursor: pointer; }
-.keep input { width: 18px; height: 18px; accent-color: var(--navy-2); flex: none; }
-details.more summary { cursor: pointer; font-weight: 600; color: var(--text-2); font-size: 14px; }
-details.more[open] summary { margin-bottom: 10px; }
-.math { width: 100%; border-collapse: collapse; font-size: 14px; }
-.math td { padding: 5px 0; border-bottom: 1px dashed var(--line); }
-.math td:last-child { text-align: right; }
-.math tr.total td { border-bottom: 0; border-top: 2px solid var(--text); font-weight: 700; padding-top: 8px; }
-.load { display: flex; gap: 4px; }
-.load i { width: 18px; height: 8px; border-radius: 3px; border: 1px solid var(--text-2); }
-.load i.on { background: var(--gold); border-color: var(--gold); }
-
-/* ---------- step 3 ---------- */
-.fixes { display: grid; gap: 16px; }
-.group-list { display: flex; flex-wrap: wrap; gap: 8px; }
-.group-list span { border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; font-size: 14px; background: var(--bg); }
-.todo-steps { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 4px; }
-.problem { display: grid; gap: 10px; padding: 16px 18px; border-top: 1px solid var(--line); }
-.notes { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 14px; }
-
-/* ---------- step 4 ---------- */
-.dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
-.dl .card-b { display: grid; gap: 12px; align-content: start; }
-.dl ul { margin: 0; padding-left: 20px; display: grid; gap: 3px; }
-.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 18px; font-size: 14px; margin: 0; }
-.facts dt { color: var(--text-2); }
-.facts dd { margin: 0; font-weight: 600; }
-
-/* ---------- overlays ---------- */
-.overlay { position: fixed; inset: 0; background: rgba(8, 16, 30, .5); display: grid; place-items: center; padding: 20px; z-index: 20; }
-.modal { background: var(--card); border-radius: 14px; box-shadow: 0 20px 60px rgba(0, 0, 0, .3); width: min(720px, 100%); max-height: calc(100% - 20px); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; }
-.modal-h { padding: 18px 22px 14px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 12px; align-items: start; }
-.modal-h h2 { font-size: 22px; }
-.modal-b { padding: 18px 22px; overflow: auto; display: grid; gap: 22px; }
-.modal-f { padding: 14px 22px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.x { border: 0; background: none; font-size: 26px; line-height: 1; color: var(--text-2); padding: 0 4px; }
-.q { display: grid; gap: 8px; }
-.q > b { font-size: 15px; }
-.radio { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
-.radio:has(input:checked) { border-color: var(--navy-2); background: var(--bg); }
-.radio input { margin: 3px 0 0; accent-color: var(--navy-2); }
-.radio span b { display: block; font-weight: 600; }
-.sliders { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.sliders label { display: grid; gap: 4px; font-weight: 600; font-size: 14px; }
-.sliders output { font-weight: 600; color: var(--gold-text); font-size: 13px; }
-input[type="range"] { width: 100%; accent-color: var(--navy-2); }
-.help-sec { display: grid; gap: 8px; }
-.help-sec h3 { font-size: 18px; }
-.help-sec ol, .help-sec ul { margin: 0; padding-left: 20px; display: grid; gap: 5px; }
-.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); background: var(--navy); color: var(--on-navy); padding: 11px 18px; border-radius: 10px; font-weight: 600; box-shadow: var(--shadow); z-index: 30; max-width: calc(100% - 32px); }
-
-/* ---------- small screens ---------- */
-@media (max-width: 900px) {
-  .pad { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-  .step { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; gap: 4px; padding: 10px 4px; }
-  .step .hint { display: none; }
-  .step .what { font-size: 12.5px; }
-  .upload, .review, .dl { grid-template-columns: minmax(0, 1fr); }
-  .listcard { max-height: 60vh; }
-  #detail { max-height: none; min-height: 0; overflow: visible; }
-  .brand span { display: none; }
-  .head-btn .lbl { display: none; }
+body { background: var(--bg); color: var(--text); font: 400 19px/1.45 Figtree, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+.app { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); }
+.bar { display: flex; justify-content: space-between; align-items: center; gap: 8px 24px; flex-wrap: wrap; font-size: 16px;
+  padding: 20px max(28px, env(safe-area-inset-right)) 20px max(28px, env(safe-area-inset-left)); }
+.name { font-weight: 600; }
+main { flex: 1; width: 100%; max-width: 836px; margin: 0 auto; padding: clamp(20px, 7vh, 84px) 28px 56px; }
+main.mid { padding-top: clamp(40px, 17vh, 190px); }
+main.list { padding-top: 12px; }
+h1 { font: var(--title); letter-spacing: var(--title-gap); text-wrap: balance; outline: none; }
+h2 { font-size: 21px; line-height: 1.3; font-weight: 600; }
+h3 { font-size: 19px; font-weight: 600; }
+.lead { color: var(--text-2); margin-top: 14px; font-size: 21px; max-width: 38em; }
+.q { color: var(--text-2); }
+.bad { color: var(--bad); }
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+.b { display: inline-block; border: 0; border-radius: 9px; background: var(--btn); color: var(--on-btn); font-weight: 600; padding: 15px 28px; text-align: center; }
+.b:hover { background: var(--btn-hover); }
+.b.g { background: none; color: var(--text); box-shadow: inset 0 0 0 1.5px var(--edge); }
+.b.g:hover { background: var(--hover); }
+.b.sm { padding: 8px 18px; font-size: 17px; flex: none; }
+.b:disabled { opacity: .5; cursor: default; }
+.t { background: none; border: 0; padding: 4px 0; text-align: left; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.t:hover { text-decoration-thickness: 2px; }
+a { color: inherit; text-underline-offset: 5px; text-decoration-thickness: 1px; }
+:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; border-radius: 6px; }
+h1:focus-visible { outline: none; }
+.back { margin-bottom: 14px; font-size: 17px; }
+.acts { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 36px; }
+.cards { display: grid; gap: 14px; margin-top: 28px; }
+.card { display: flex; justify-content: space-between; align-items: center; gap: 16px 24px; border: 1.5px solid var(--line); border-radius: 12px; padding: 18px 24px; min-height: 78px; }
+.card.on { border-color: var(--text); }
+.card p { font-size: 17px; }
+.under { margin-top: 26px; display: grid; gap: 8px; justify-items: start; font-size: 17px; }
+.rows { margin-top: 20px; border-top: 1px solid var(--line); }
+.r { display: flex; justify-content: space-between; align-items: center; gap: 6px 20px; border-bottom: 1px solid var(--line); padding: 8px 0; min-height: 57px; }
+.r > div { min-width: 0; }
+.r small { display: block; font-size: 16px; color: var(--text-2); }
+.end { position: sticky; bottom: 0; background: var(--bg); padding: 18px 0; margin-top: 8px; }
+.club { width: 100%; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; text-align: left; display: grid; grid-template-columns: 1fr 1.15fr 108px 18px; gap: 14px; padding: 13px 0; align-items: center; }
+.club:hover { background: var(--hover); }
+.club::after { content: "›"; color: var(--text-2); font-size: 23px; line-height: 1; text-align: right; }
+.club.hd { color: var(--text-2); font-size: 16px; padding: 8px 0; } .club.hd::after { content: ""; } .club.hd:hover { background: none; }
+.none { font-weight: 600; }
+.find { width: 100%; margin-top: 22px; padding: 13px 18px; border: 1.5px solid var(--edge); border-radius: 9px; background: none; }
+.find::placeholder { color: var(--text-2); opacity: 1; }
+.note { border-left: 3px solid var(--text); padding: 4px 0 4px 18px; margin-top: 22px; }
+.sec { margin-top: 40px; }
+.facts { list-style: none; padding: 0; margin-top: 10px; display: grid; gap: 6px; }
+details { border-bottom: 1px solid var(--line); }
+details > summary { cursor: pointer; font-weight: 600; font-size: 21px; padding: 20px 34px 20px 0; list-style: none; position: relative; }
+summary::-webkit-details-marker { display: none; }
+details > summary::after { content: "+"; position: absolute; right: 4px; top: 16px; font-size: 26px; font-weight: 400; color: var(--text-2); }
+details[open] > summary::after { content: "–"; }
+.in { padding: 0 0 30px; display: grid; gap: 18px; }
+.in ul, .in ol { padding-left: 22px; display: grid; gap: 7px; }
+.pick { display: grid; grid-template-columns: 22px 1fr; gap: 2px 12px; padding: 10px 0; cursor: pointer; }
+.pick input { width: 20px; height: 20px; margin-top: 4px; accent-color: var(--text); }
+.pick span { grid-column: 2; }
+select { width: 100%; padding: 12px 14px; border: 1.5px solid var(--edge); border-radius: 9px; background: var(--bg); }
+.colpick { display: grid; gap: 6px; border: 0; padding: 0; min-width: 0; }
+.checks { display: grid; gap: 6px; } .checks label { display: flex; gap: 10px; align-items: center; } .checks input { width: 19px; height: 19px; accent-color: var(--text); }
+.colgrid { display: grid; gap: 16px; }
+.prio { padding: 10px 0; } .prio .ph { display: flex; justify-content: space-between; gap: 16px; } .prio b { font-weight: 500; }
+.prio output { color: var(--text-2); } .prio output.ch { color: var(--text); font-weight: 600; }
+.prio input { width: 100%; margin-top: 6px; accent-color: var(--text); }
+.prio details, .in details { border: 0; } .prio details > summary { font-weight: 400; font-size: 16px; padding: 2px 0; color: var(--text-2); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.prio details > summary::after { content: none !important; } .prio details p { font-size: 17px; padding: 6px 0; }
+.look { display: flex; align-items: center; gap: 4px; }
+.look button { background: none; border: 0; padding: 7px 12px; border-radius: 7px; color: var(--text-2); }
+.look button:hover { background: var(--hover); }
+.look button[aria-pressed="true"] { color: var(--text); box-shadow: inset 0 0 0 1.5px var(--edge); }
+.toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); background: var(--btn); color: var(--on-btn); padding: 13px 22px; border-radius: 9px; font-weight: 600; max-width: calc(100vw - 40px); z-index: 5; }
+.over .card { border-style: dashed; border-color: var(--text); }
+@media (max-width: 640px) {
+  body { font-size: 18px; }
+  .bar { padding: 14px 20px; flex-wrap: nowrap; gap: 10px; } .name { font-size: 15px; line-height: 1.25; } .look button { padding: 6px 10px; } .end .b { width: 100%; } main { padding-left: 20px; padding-right: 20px; }
+  :root { --title: 500 38px/1.1 Newsreader, Georgia, serif; } :root[data-look="white"] { --title: 600 34px/1.12 Figtree, system-ui, sans-serif; }
+  .lead { font-size: 19px; } .card { padding: 16px 18px; } .acts .b { width: 100%; }
+  .club { grid-template-columns: 1fr 1.1fr 16px; gap: 2px 12px; } .club > :nth-child(3) { grid-column: 2; grid-row: 2; color: var(--text-2); font-size: 16px; }
+  .club::after { grid-column: 3; grid-row: 1 / span 2; } .club.hd { display: none; }
 }
-@media (max-width: 560px) {
-  .stats { gap: 8px; }
-  .stats { grid-template-columns: minmax(0, 1fr); }
-  .sliders { grid-template-columns: minmax(0, 1fr); }
-  .cal div { font-size: 10px; }
-  .intro { grid-template-columns: minmax(0, 1fr); }
-  .intro .i { display: none; }
-  .option { grid-template-columns: minmax(0, 1fr); }
-  .option .btn { justify-self: start; }
-}
-
-/* ---------- plan, priorities, columns ---------- */
-.modal.wide { width: min(820px, 100%); }
-.modal-tabs { margin: 12px 22px 0; justify-self: start; }
-.modal { grid-template-rows: auto auto minmax(0, 1fr) auto; }
-.nums { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: 13px; font-weight: 600; color: var(--navy-2); }
-.why { border: 1px solid var(--gold-line); background: var(--gold-soft); border-radius: 10px; padding: 12px 14px; font-size: 14px; }
-.why ul { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px; }
-.prios { display: grid; gap: 10px; }
-.prio { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 4px; }
-.prio-h { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; }
-.prio-h b { display: block; font-weight: 600; }
-.prio select, .colpick select { padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; }
-details.what summary { cursor: pointer; font-size: 13px; color: var(--gold-text); font-weight: 600; }
-details.what p { margin: 6px 0 0; font-size: 14px; color: var(--text-2); }
-.colgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
-.colpick { display: grid; gap: 4px; font-size: 14px; font-weight: 600; min-width: 0; }
-.colpick select { width: 100%; font-weight: 400; }
-.colpick.multi { grid-column: 1 / -1; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 0; }
-.colpick.multi .checks { display: flex; flex-wrap: wrap; gap: 4px 14px; font-weight: 400; }
-details.colsec { border-top: 1px solid var(--line); padding-top: 10px; }
-.plans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-details.problem > summary { cursor: pointer; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; list-style: none; }
-details.problem > summary::-webkit-details-marker { display: none; }
-details.problem > summary::before { content: "▸"; color: var(--text-2); margin-right: -4px; }
-details.problem[open] > summary::before { content: "▾"; }
-details.problem > summary > span:first-child { flex: 1; min-width: 0; }
-.problem { padding: 12px 18px; }
-@media (max-width: 700px) { .plans { grid-template-columns: minmax(0, 1fr); } }
-.cal div.pick { box-shadow: inset 0 0 0 2px var(--navy); }
-.cal-key i.pick { box-shadow: inset 0 0 0 2px var(--navy); }
-@media (max-width: 560px) { .colgrid { grid-template-columns: minmax(0, 1fr); } .prio-h { grid-template-columns: minmax(0, 1fr); } }
-/* ---------- landing page ---------- */
-.steps { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.brand-btn { border: 0; background: none; color: inherit; padding: 0; text-align: left; cursor: pointer; border-radius: 8px; }
-.stage-inner.home { grid-template-rows: auto auto; align-content: start; padding-bottom: 28px; }
-.hero { background: var(--card); border: 1px solid var(--line); border-top: 4px solid var(--gold); border-radius: 12px; box-shadow: var(--shadow); padding: 22px 28px; display: grid; gap: 12px; }
-.kicker { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--gold-text); }
-.hero h1 { font-size: clamp(26px, 3vw, 34px); line-height: 1.15; }
-.hero > p { max-width: 70ch; color: var(--text-2); font-size: 16px; }
-.hero-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-top: 4px; }
-.hero-steps > div { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; display: grid; grid-template-columns: 26px minmax(0, 1fr); column-gap: 10px; align-content: start; background: var(--bg); }
-.hero-steps .num { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; background: var(--navy); color: var(--on-navy); grid-row: span 2; }
-.hero-steps .sub { font-size: 12.5px; }
-.hero-cta { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 4px; }
-.btn.big { padding: 13px 26px; font-size: 16.5px; }
-.plist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; }
-
-/* ---------- plan comparison ---------- */
-.ctable-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
-.ctable { border-collapse: collapse; width: 100%; font-size: 14px; }
-.ctable th, .ctable td { padding: 9px 12px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
-.ctable thead th { font-family: var(--serif); font-size: 15px; font-weight: 600; vertical-align: bottom; background: var(--bg); }
-.ctable thead th .tag { display: flex; width: max-content; margin: 4px 0 0 auto; }
-.ctable tbody th { text-align: left; font-weight: 600; color: var(--text-2); white-space: normal; min-width: 180px; }
-.ctable tbody tr:last-child > * { border-bottom: 0; }
-.ctable .rec { background: var(--gold-soft); }
-.ctable td.win { font-weight: 700; color: var(--text); }
-.ctable td small { color: var(--text-2); font-weight: 400; }
-.star { color: var(--gold); margin-right: 4px; }
-.pcards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.pcard { position: relative; display: grid; gap: 6px; align-content: start; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; cursor: pointer; box-shadow: var(--shadow); }
-.pcard:hover { border-color: var(--text-2); }
-.pcard input { position: absolute; top: 16px; right: 16px; accent-color: var(--navy); width: 18px; height: 18px; margin: 0; }
-.pcard:has(input:checked) { border-color: var(--navy); box-shadow: inset 0 0 0 1px var(--navy), var(--shadow); }
-.pcard.rec { border-top: 3px solid var(--gold); }
-.pcard-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-right: 26px; }
-.pcard-h b { font-family: var(--serif); font-size: 17px; font-weight: 600; }
-.pcard .sub { font-size: 13.5px; color: var(--text-2); }
-.best { font-size: 13px; color: var(--gold-text); }
-.pnums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 14px; border-top: 1px solid var(--line); padding-top: 8px; margin-top: 2px; }
-.pnums > span { display: grid; font-size: 12.5px; line-height: 1.3; }
-.pnums > span b { font-size: 15px; }
-.pnums em { font-style: normal; color: var(--text-2); }
-.pnums b { white-space: nowrap; }
-.pnums .win b { color: var(--gold-text); }
-.d { font-size: 12px; font-weight: 700; margin-left: 5px; font-family: var(--sans); }
-.d.good { color: var(--good); }
-.d.bad { color: var(--bad); }
-
-/* ---------- bar charts ---------- */
-.charts2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.bars { display: grid; gap: 7px; }
-.bar-row { display: grid; grid-template-columns: minmax(80px, 170px) minmax(0, 1fr) 3ch; gap: 10px; align-items: center; font-size: 13.5px; }
-.bar-l { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); }
-.bar-t { height: 14px; display: block; }
-.bar-t i { display: block; height: 100%; min-width: 3px; background: var(--navy-2); border-radius: 0 4px 4px 0; }
-.bar-row.hi .bar-t i { background: var(--gold); }
-.bar-row.hi .bar-l { color: var(--text); font-weight: 700; }
-.bar-v { text-align: right; font-weight: 600; }
-
-/* ---------- final plan ---------- */
-.results { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 18px; align-items: start; }
-.tweak { position: sticky; top: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); max-height: calc(100vh - 250px); }
-.tweak-b { overflow: auto; display: grid; gap: 12px; align-content: start; }
-details.tgroup { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
-details.tgroup > summary { cursor: pointer; font-weight: 700; }
-details.tgroup[open] { display: grid; gap: 8px; }
-details.tgroup .prio-h { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-details.tgroup .prio-h select { justify-self: start; }
-.tweak-io { display: flex; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 12px; }
-.res-main { display: grid; gap: 14px; min-width: 0; align-content: start; }
-.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.kpis .stat b { font-size: 24px; }
-.chart-b { min-height: 230px; }
-.dlrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 18px; align-items: center; }
-.dlrow #dl-note { grid-column: 1 / -1; }
-.dlbtns { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.dlcard { border-top: 3px solid var(--gold); }
-.wide-select { width: 100%; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); }
-table.issues { width: 100%; border-collapse: collapse; }
-table.issues td { padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
-
-@media (max-width: 1100px) {
-  .pcards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 900px) {
-  .results { grid-template-columns: minmax(0, 1fr); }
-  .tweak { position: static; max-height: none; }
-  .res-main { order: -1; }
-  .hero-steps { grid-template-columns: minmax(0, 1fr); }
-  .hero { padding: 20px 18px; }
-}
-@media (max-width: 700px) {
-  .pcards, .charts2, .plist { grid-template-columns: minmax(0, 1fr); }
-  .dlrow { grid-template-columns: minmax(0, 1fr); }
-  .kpis .stat b { font-size: 20px; }
-}
-/* ---------- map ---------- */
-:root { --map0: #eef1f6; --map1: #bccbe2; --map2: #a9bedb; --map3: #6f8fbd; --map4: #34588f; --map5: #0c2340; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --map0: #1a2539; --map1: #1f3556; --map2: #2b4f80; --map3: #4573b0; --map4: #7aa3db; --map5: #b9d0f0; } }
-:root[data-theme="dark"] { --map0: #1a2539; --map1: #1f3556; --map2: #2b4f80; --map3: #4573b0; --map4: #7aa3db; --map5: #b9d0f0; }
-.usmap { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 18px; align-items: start; }
-.usmap-svg svg { width: 100%; height: auto; display: block; }
-path.st { stroke: var(--card); stroke-width: 1; stroke-linejoin: round; }
-path.st:hover { stroke: var(--gold); stroke-width: 2.5; }
-.st.s0 { fill: var(--map0); } .st.s1 { fill: var(--map1); } .st.s2 { fill: var(--map2); } .st.s3 { fill: var(--map3); } .st.s4 { fill: var(--map4); } .st.s5 { fill: var(--map5); }
-i.st { display: inline-block; width: 16px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
-i.st.s1 { background: var(--map1); } i.st.s2 { background: var(--map2); } i.st.s3 { background: var(--map3); } i.st.s4 { background: var(--map4); } i.st.s5 { background: var(--map5); }
-.usmap-side { display: grid; gap: 14px; font-size: 13.5px; }
-.usmap-read { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-height: 64px; background: var(--bg); }
-.usmap-legend > div { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; }
-@media (max-width: 700px) { .usmap { grid-template-columns: minmax(0, 1fr); } }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media print { .bar, .toast, .end { display: none; } }
 </style>
 
 <div class="app">
-  <header class="head pad">
-    <button type="button" class="brand brand-btn" id="go-home" aria-label="Home: what this tool does">
-      <svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true">
-        <rect x="1" y="1" width="36" height="36" rx="9" fill="#c99700"/>
-        <path d="M12 26V12M12 19h7M19 12v14M24 12v14h5" stroke="#0c2340" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-      <div><b>Hesburgh Lecture Matcher</b><span>Pairs faculty speakers with alumni clubs</span></div>
-    </button>
-    <div class="spacer"></div>
-    <button type="button" class="head-btn" id="open-settings" aria-label="Matching settings">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
-      <span class="lbl">Settings</span></button>
-    <button type="button" class="head-btn" id="open-help" aria-label="How this works">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.9.7c0 1.7-2.4 2-2.4 3.8M12 17h.01"/></svg>
-      <span class="lbl">How this works</span></button>
-  </header>
-  <nav class="steps" id="steps" aria-label="Steps"></nav>
-  <main class="stage pad" id="stage"></main>
+  <header class="bar"><span class="name">Hesburgh Lecture Matching</span>
+    <div class="look" role="group" aria-label="Colours"><button type="button" data-look="navy">Navy</button><button type="button" data-look="white">White</button></div></header>
+  <main id="stage"></main>
+  <footer class="bar"><button type="button" class="t" id="open-options">Options and help</button><a href="https://github.com/kkaziruk/hesburgh-matching">Code on GitHub</a></footer>
 </div>
 <input id="file-input" type="file" accept=".csv,.xlsx,.xlsm,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden>
 <input id="settings-input" type="file" accept=".json,application/json" hidden>
-<div class="overlay" id="overlay" hidden></div>
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script>
@@ -427,6 +119,7 @@ i.st.s1 { background: var(--map1); } i.st.s2 { background: var(--map2); } i.st.s
 </script>
 <script>
 const SAMPLE = /*SAMPLE*/;
+const SAMPLE_NAME = /*SAMPLE_NAME*/;
 </script>
 <script>
 (function () {
@@ -436,18 +129,11 @@ const SAMPLE = /*SAMPLE*/;
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const MONTHS = Engine.MONTHS;
   const FILES = [
-    ["club", "Club requests", "The alumni club request form, one row per club (usually called club_info)."],
-    ["prof", "Faculty responses", "The faculty survey, one row per professor (usually called prof_info)."],
-    ["lecture", "Lecture list", "The list of lectures and who gives them (usually called lecture_info)."],
+    ["club", "Club requests", "One row per club, usually called club_info."],
+    ["prof", "Faculty responses", "One row per professor, usually called prof_info."],
+    ["lecture", "Lecture list", "Each lecture and who gives it, usually called lecture_info."],
   ];
   const FILE_NAME = Object.fromEntries(FILES.map(([k, n]) => [k, n]));
-  const STEPS = [
-    ["upload", "Add files", "The three spreadsheets"],
-    ["plan", "Choose a plan", "Compare the outcomes"],
-    ["review", "Review matches", "Check each club's speaker"],
-    ["fix", "Fix problems", "Clubs without a speaker"],
-    ["results", "Final plan", "Fine-tune and download"],
-  ];
 
   // Priorities in plain words: five levels instead of raw numbers.
   const LEVELS = ["Off", "Low", "Standard", "High", "Max"];
@@ -524,8 +210,7 @@ const SAMPLE = /*SAMPLE*/;
   const state = {
     files: { club: null, prof: null, lecture: null }, names: {}, usingSample: false, columns: { club: {}, prof: {}, lecture: {} },
     opts: { plan: PLAN_ORDER.includes(saved.plan) ? saved.plan : DEFAULTS.plan, levels: Object.assign({}, STANDARD_LEVELS, saved.levels || {}) },
-    pins: [], step: "home", view: "clubs", q: "", sel: null, selProf: null, result: null, uploadMsg: null,
-    setTab: "prio", planView: "cards", issueView: "all", resTab: "month", example: null,
+    counts: {}, pins: [], hand: {}, touched: [], from: null, before: null, step: "files", club: null, all: false, q: "", result: null, uploadMsg: null, note: "", saved: "",
   };
 
   const weightsFrom = (levels) => Object.fromEntries(Object.entries(PRIORITY).map(([k, p]) => [k, p[3][Math.max(0, LEVELS.indexOf(levels[k]))]]));
@@ -561,7 +246,6 @@ const SAMPLE = /*SAMPLE*/;
     }
     return out.join(", ");
   };
-  const lastName = (n) => n.split(" ").slice(-1)[0];
   const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
   const titleOf = (prof) => (prof.title_raw ? prof.title_raw.split(/\r?\n/)[0] : cap(prof.title));
   const plural = (n, w, many) => `${n} ${n === 1 ? w : many || w + "s"}`;
@@ -570,7 +254,7 @@ const SAMPLE = /*SAMPLE*/;
   function rerun() {
     store.set("opts", state.opts);
     const f = state.files;
-    state.result = null;
+    state.result = null; state.saved = "";
     if (f.club && f.prof && f.lecture) {
       try {
         const data = Engine.loadInputs(f, state.columns);
@@ -579,11 +263,63 @@ const SAMPLE = /*SAMPLE*/;
         else {
           const run = Engine.runPlans(data, weightsFrom(state.opts.levels), [state.opts.plan], state.pins);
           state.result = { data, blocking, grid: run.grid, plan: run.plans[state.opts.plan] };
+          checkHand();
         }
       } catch (e) { state.result = { error: e.message }; }
     }
-    if (state.step !== "upload" && state.step !== "home" && !ready()) state.step = "upload";
+    if (!ready() && state.step !== "files" && state.step !== "options") state.step = "files";
     render();
+  }
+
+  // ======================================================== speakers chosen by hand
+  // The engine only books a pair with a month and a talk in common. A club that sent no request form has neither, so staff's
+  // choice for it is kept here ({club id: professor}) and added to the counts, the lists and the Excel file.
+  const handOf = (prof) => Object.values(state.hand).filter((n) => n === prof.name).length;
+  const roomLeft = (prof) => prof.max_events - eventsOf(prof) - handOf(prof);
+  const hasRoom = (prof) => roomLeft(prof) > 0;
+  const profNamed = (name) => R().grid.profs.find((p) => p.name === name);
+  const clubById = (id) => R().grid.clubs.find((c) => c.id === id);
+  const matchOf = (id) => R().plan.matches.find((m) => m.pair.club.id === id);
+  const gapOf = (id) => R().plan.unmatched.find((u) => u.club.id === id);
+  // New files or settings can fill a club, or fill a professor, that was chosen by hand. Those choices are let go, and staff are told.
+  function checkHand() {
+    const lost = [];
+    for (const [id, name] of Object.entries(state.hand)) {
+      const prof = profNamed(name);
+      if (gapOf(id) && prof && roomLeft(prof) >= 0) continue;
+      delete state.hand[id];
+      if (gapOf(id)) lost.push(clubById(id).name);
+    }
+    if (lost.length) state.note = `${lost.join(", ")} ${lost.length === 1 ? "needs" : "need"} a new speaker, because the one you chose is now fully booked.`;
+  }
+  const speakerName = (id) => { const m = matchOf(id); return m ? m.pair.prof.name : state.hand[id] || null; };
+  const withSpeaker = () => R().plan.matches.length + Object.keys(state.hand).length;
+  const without = () => R().grid.clubs.length - withSpeaker();
+  // The clubs on the "no speaker" screen: the ones without, and the ones filled in there, so a finished row stays put.
+  const gapClubs = () => R().grid.clubs.filter((c) => !matchOf(c.id) || state.touched.includes(c.id)).sort((a, b) => a.name.localeCompare(b.name));
+
+  // Books a speaker for a club. Taking someone who is already booked can move another club, so say which.
+  function choose(id, name) {
+    const before = new Map(R().grid.clubs.map((c) => [c.id, speakerName(c.id)])), grid = R().grid;
+    const pair = grid.at(grid.clubs.findIndex((c) => c.id === id), grid.profs.findIndex((p) => p.name === name));
+    if (!state.touched.includes(id) && !matchOf(id)) state.touched.push(id);
+    state.pins = state.pins.filter(([c]) => c !== id);
+    delete state.hand[id];
+    state.note = "";
+    if (pair.allowed) state.pins.push([id, name]); else state.hand[id] = name;
+    state.step = state.from; state.from = null;
+    rerun();
+    if (!ready()) return;
+    const moved = R().grid.clubs.filter((c) => c.id !== id && before.get(c.id) !== speakerName(c.id)), said = [];
+    if (state.step === "all") said.push(`${clubById(id).name} now has ${name}.`);
+    if (moved.length) said.push(`That moved ${moved.length === 1 ? "another club" : `${moved.length} other clubs`}: ${moved.map((c) => (speakerName(c.id) ? `${c.name} now has ${speakerName(c.id)}` : `${c.name} has no speaker`)).join(", ")}.`);
+    if (said.length) { state.note = [state.note, ...said].filter(Boolean).join(" "); render(); }
+  }
+  function leaveEmpty(id) {
+    state.pins = state.pins.filter(([c]) => c !== id);
+    delete state.hand[id];
+    state.note = ""; state.step = state.from; state.from = null;
+    rerun();
   }
 
   // Every plan on the current files and priorities (cached until something changes).
@@ -596,140 +332,7 @@ const SAMPLE = /*SAMPLE*/;
     }
     return r.all;
   }
-  // The current plan with standard priorities and no hand-picked speakers, to show what tweaks changed.
-  function baseline() {
-    const r = R();
-    if (!r.base) r.base = Engine.runPlans(r.data, weightsFrom(STANDARD_LEVELS), [state.opts.plan], []).plans[state.opts.plan];
-    return r.base;
-  }
-  // Plans for the landing page: the files already added, or this year's files as an example.
-  function examplePlans() {
-    if (ready()) return { plans: allPlans(), source: state.usingSample ? "this year's 2026 files" : "your files" };
-    if (typeof SAMPLE === "undefined" || !SAMPLE) return null;
-    if (!state.example) {
-      const run = Engine.runPlans(Engine.loadInputs(SAMPLE), weightsFrom(STANDARD_LEVELS), PLAN_ORDER, []);
-      state.example = PLAN_ORDER.map((k) => run.plans[k]);
-    }
-    return { plans: state.example, source: "this year's 2026 files" };
-  }
-
-  function pin(clubId, prof) {
-    state.pins = state.pins.filter(([c]) => c !== clubId).concat([[clubId, prof]]);
-    rerun();
-    toast(`${prof} is now booked for this club`);
-  }
-  function unpin(clubId) {
-    state.pins = state.pins.filter(([c]) => c !== clubId);
-    rerun();
-  }
-
-  // ======================================================== frame
-  function renderSteps() {
-    const nav = $("#steps");
-    nav.hidden = state.step === "home";
-    if (nav.hidden) return;
-    const order = STEPS.map((s) => s[0]);
-    const cur = order.indexOf(state.step);
-    nav.innerHTML = STEPS.map(([k, what, hint], i) => {
-      const done = i < cur && ready();
-      const locked = i > 0 && !ready();
-      return `<button type="button" class="step ${done ? "done" : ""}" data-step="${k}" ${state.step === k ? 'aria-current="step"' : ""} ${locked ? "disabled" : ""}>
-        <span class="num">${done ? "✓" : i + 1}</span><span style="min-width:0"><span class="what">${what}</span><span class="hint">${hint}</span></span></button>`;
-    }).join("");
-    $$("[data-step]", nav).forEach((b) => b.onclick = () => go(b.dataset.step));
-  }
-
-  function go(step) {
-    if (step !== "upload" && step !== "home" && !ready()) return;
-    state.step = step;
-    render();
-    $("#stage").scrollTop = 0;
-  }
-
-  function frame(title, body, intro, back, next) {
-    return `<div class="stage-inner">
-      <div class="intro"><span class="i" aria-hidden="true">i</span><div><h1>${title}</h1><p>${intro}</p></div></div>
-      <div style="display:grid;gap:18px;align-content:start;min-width:0">${body}</div>
-      <div class="foot">${back ? `<button class="btn" type="button" data-go="${back[0]}">← ${back[1]}</button>` : "<span></span>"}
-        ${next ? `<button class="btn primary" type="button" data-go="${next[0]}" ${next[2] ? "disabled" : ""}>${next[1]} →</button>` : "<span></span>"}</div>
-    </div>`;
-  }
-
-  function render() {
-    renderSteps();
-    const s = $("#stage");
-    s.innerHTML = { home: pageHome, upload: stepUpload, plan: stepPlan, review: stepReview, fix: stepFix, results: stepResults }[state.step]();
-    wire(s);
-  }
-
-  // ======================================================== charts (one series, labelled bars)
-  function bars(items, opts = {}) {
-    if (!items.length) return `<p class="muted small">Nothing to show yet.</p>`;
-    const max = Math.max(1, ...items.map((x) => x.value));
-    return `<div class="bars">${items.map((x) => `<div class="bar-row${x.hi ? " hi" : ""}" title="${esc(x.label)}: ${x.value}${opts.unit ? " " + opts.unit : ""}">
-      <span class="bar-l">${esc(x.label)}</span><span class="bar-t"><i style="width:${(100 * x.value / max).toFixed(1)}%"></i></span><span class="bar-v">${x.value}</span></div>`).join("")}</div>`;
-  }
-  const countsOf = (values, order) => {
-    const c = new Map();
-    for (const v of values) if (v) c.set(v, (c.get(v) || 0) + 1);
-    const keys = order ? order.filter((k) => c.has(k)) : [...c.keys()].sort((a, b) => c.get(b) - c.get(a) || (a < b ? -1 : 1));
-    return keys.map((k) => ({ label: k, value: c.get(k) }));
-  };
-
-  // ======================================================== map: talks by state
-  // Clubs are placed with the engine's location table (engine/geo_data.py), since the Region column doesn't follow geography.
-  const US_STATES = /*STATES*/;
-  const STATE_BY_NAME = {};
-  for (const name of Object.keys(US_STATES)) STATE_BY_NAME[name.toLowerCase()] = name;
-  function clubPlace(name) {
-    const loc = Engine.clubLocation(name);
-    if (!loc) return { unknown: name };
-    const full = loc[0] === "DC" ? "District of Columbia" : Engine.STATE_NAMES[loc[0]];
-    return full && STATE_BY_NAME[full.toLowerCase()] ? { state: STATE_BY_NAME[full.toLowerCase()] } : { abroad: name };
-  }
-
-  function mapChart(ms) {
-    const by = {}, abroad = [], unknown = [];
-    for (const m of ms) {
-      const c = m.pair.club, p = clubPlace(c.name);
-      if (p.state) (by[p.state] = by[p.state] || []).push(c.name);
-      else (p.abroad ? abroad : unknown).push(c.name);
-    }
-    const max = Math.max(1, ...Object.values(by).map((v) => v.length));
-    // Five equal steps from light to dark; states with no talks stay plain.
-    const steps = Math.min(5, max), bin = (n) => Math.ceil(n * steps / max);
-    // Spread the steps across the full ramp so the busiest state is always darkest navy.
-    const tone = (b) => (steps === 1 ? 5 : Math.round(1 + (b - 1) * 4 / (steps - 1)));
-    const shade = (n) => (n ? `class="st s${tone(bin(n))}"` : `class="st s0"`);
-    const paths = Object.entries(US_STATES).map(([name, d]) => {
-      const clubs = by[name] || [];
-      return `<path d="${d}" ${shade(clubs.length)} data-st="${esc(name)}" data-n="${clubs.length}" data-clubs="${esc(clubs.join(", "))}"><title>${esc(name)}: ${plural(clubs.length, "talk")}</title></path>`;
-    }).join("");
-    const legend = Array.from({ length: steps }, (_, i) => {
-      const lo = Math.floor(i * max / steps) + 1, hi = Math.floor((i + 1) * max / steps);
-      return `<span><i class="st s${tone(i + 1)}"></i>${lo === hi ? lo : `${lo}–${hi}`}</span>`;
-    }).join("");
-    const side = (title, list) => list.length ? `<div><b>${title}</b> <span class="muted">(${list.length})</span><div class="sub">${esc(list.join(", "))}</div></div>` : "";
-    return `<div class="usmap">
-      <div class="usmap-svg"><svg viewBox="0 0 975 610" role="img" aria-label="Map of talks by state">${paths}</svg></div>
-      <div class="usmap-side">
-        <div class="usmap-read" id="map-read"><b>Hover over a state</b><div class="sub">to see its talks and clubs.</div></div>
-        <div class="usmap-legend"><span class="muted small">Talks per state</span><div>${legend}</div></div>
-        ${side("Outside the US mainland", abroad)}${side("Location not known", unknown)}
-      </div></div>`;
-  }
-  function wireMap(s) {
-    const read = $("#map-read", s);
-    if (!read) return;
-    const reset = read.innerHTML;
-    $$("path[data-st]", s).forEach((p) => {
-      p.onmouseenter = () => { read.innerHTML = `<b>${esc(p.dataset.st)}</b> · ${plural(+p.dataset.n, "talk")}${p.dataset.clubs ? `<div class="sub">${esc(p.dataset.clubs)}</div>` : ""}`; };
-      p.onclick = p.onmouseenter;
-      p.onmouseleave = () => { read.innerHTML = reset; };
-    });
-  }
-
-  // ======================================================== plan comparison
+  const talkOf = (pair) => (pair.lectures.length ? pair.lectures[0][1] : pair.shared_themes[0] || "");
   function leaders(plans) {
     const out = {};
     for (const [k, , higher] of MEASURES) {
@@ -739,97 +342,6 @@ const SAMPLE = /*SAMPLE*/;
     }
     return out;
   }
-  const COMPARE = {
-    clubs_matched: (n) => `${plural(n, "more club gets", "more clubs get")} a speaker`,
-    first_choice_lectures: (n) => `${plural(n, "more club gets", "more clubs get")} the talk they ranked 1st`,
-    requested_lecture_matches: (n) => `${plural(n, "more club gets", "more clubs get")} a talk they asked for`,
-    repeat_speakers: (n) => `${plural(n, "fewer repeat speaker")}`,
-    profs_used: (n) => `${plural(n, "more professor shares", "more professors share")} the talks`,
-    max_events_per_prof: (n) => `the busiest professor gives ${plural(n, "fewer talk")}`,
-  };
-  const COMPARE_COST = {
-    clubs_matched: (n) => `${plural(n, "more club gets", "more clubs get")} a speaker`,
-    first_choice_lectures: (n) => `${plural(n, "more club gets", "more clubs get")} their 1st choice`,
-    requested_lecture_matches: (n) => `${plural(n, "more club gets", "more clubs get")} a talk they asked for`,
-    repeat_speakers: (n) => `there ${n === 1 ? "is" : "are"} ${plural(n, "fewer repeat speaker")}`,
-    profs_used: (n) => `${plural(n, "more professor shares", "more professors share")} the talks`,
-    max_events_per_prof: (n) => `the busiest professor gives ${plural(n, "fewer talk")}`,
-  };
-  function whyBox(plans) {
-    const top = plans.find((p) => p.key === "recommended");
-    if (!top) return "";
-    const lines = [];
-    for (const other of plans) {
-      if (other === top) continue;
-      const gains = [], costs = [];
-      for (const [k, , higher] of MEASURES) {
-        const d = top.summary[k] - other.summary[k];
-        if (!d) continue;
-        if (higher ? d > 0 : d < 0) gains.push(COMPARE[k](Math.abs(d)));
-        else costs.push(COMPARE_COST[k](Math.abs(d)));
-      }
-      if (gains.length) lines.push(`<li>Compared with <b>${esc(other.label)}</b>: ${gains.join("; ")}.${costs.length ? ` <span class="muted">Trade-off: with ${esc(other.label)}, ${costs.join("; ")}.</span>` : ""}</li>`);
-    }
-    return lines.length ? `<div class="why"><b>Why Recommended?</b> Not sure which to choose? Start with Recommended. Here's what it gains, in numbers:<ul>${lines.join("")}</ul></div>` : "";
-  }
-
-  function compareTable(plans, opts = {}) {
-    const lead = leaders(plans), total = plans[0].summary.clubs_total;
-    return `<div class="ctable-wrap"><table class="ctable">
-      <thead><tr><th></th>${plans.map((p) => `<th class="${p.key === "recommended" ? "rec" : ""}${opts.pick && p.key === state.opts.plan ? " cur" : ""}">${esc(p.label)}</th>`).join("")}</tr></thead>
-      <tbody>${MEASURES.map(([k, label]) => `<tr><th>${label}</th>${plans.map((p) => {
-        const v = p.summary[k], win = lead[k].has(p.key);
-        return `<td class="${p.key === "recommended" ? "rec" : ""}${win ? " win" : ""}">${win ? `<span class="star" aria-label="best">★</span>` : ""}${v}${k === "clubs_matched" ? `<small> of ${total}</small>` : ""}</td>`;
-      }).join("")}</tr>`).join("")}</tbody></table></div>`;
-  }
-
-  function planCard(p, lead, opts = {}) {
-    const wins = MEASURES.filter(([k]) => lead[k].has(p.key)).map((m) => m[3]);
-    const s = p.summary, base = opts.base && opts.base[p.key];
-    const delta = (k, higher) => {
-      if (!base) return "";
-      const d = s[k] - base.summary[k];
-      return d ? `<span class="d ${(d > 0) === higher ? "good" : "bad"}">${d > 0 ? "+" : "−"}${Math.abs(d)}</span>` : "";
-    };
-    return `<label class="pcard${p.key === "recommended" ? " rec" : ""}">
-      <input type="radio" name="plan" value="${p.key}" ${state.opts.plan === p.key ? "checked" : ""}>
-      <span class="pcard-h"><b>${esc(p.label)}</b>${p.key === "recommended" ? `<span class="tag gold">Suits most years</span>` : ""}</span>
-      <span class="sub">${esc(BLURB[p.key] || p.description)}</span>
-      <span class="best">${wins.length ? `<b>Best for</b> ${wins.join(", ")}` : `<span class="muted">Doesn't lead on any measure</span>`}</span>
-      <span class="pnums">${MEASURES.map(([k, label, higher, , short]) => `<span class="${lead[k].has(p.key) ? "win" : ""}" title="${label}"><em>${short}</em><b>${lead[k].has(p.key) ? "★ " : ""}${s[k]}</b>${delta(k, higher)}</span>`).join("")}</span>
-    </label>`;
-  }
-
-  // ======================================================== home
-  function pageHome() {
-    const ex = examplePlans();
-    let outcomes;
-    if (ex) {
-      outcomes = `<div class="card"><div class="card-h"><h2>What the different plans give you</h2><span class="sub">Using ${esc(ex.source)}</span></div>
-        <div class="card-b" style="display:grid;gap:14px">
-          <p class="muted small">There are several ways to share out speakers. Each column is a complete plan. A gold ★ marks the plan that does best on each line.</p>
-          ${compareTable(ex.plans)}
-          ${whyBox(ex.plans)}
-        </div></div>`;
-    } else {
-      outcomes = `<div class="card"><div class="card-h"><h2>The plans you can choose from</h2></div>
-        <div class="card-b"><div class="plist">${PLAN_ORDER.map((k) => `<div><b>${esc(Engine.MODES[k].label)}</b>${k === "recommended" ? ` <span class="tag gold">Recommended</span>` : ""}<div class="sub">${esc(BLURB[k])}</div></div>`).join("")}</div>
-        <p class="small muted" style="margin-top:12px">Add your spreadsheets and this page shows how many clubs each plan serves, side by side.</p></div></div>`;
-    }
-    return `<div class="stage-inner home">
-      <section class="hero">
-        <div class="kicker">Notre Dame Alumni Association · Hesburgh Lecture Series</div>
-        <h1>Find the right faculty speaker for every alumni club</h1>
-        <p>Add the three planning spreadsheets. The matcher suggests a speaker and a month for every club that asked for a lecture, explains each choice, and gives you a finished Excel plan.</p>
-        <div class="hero-steps">${STEPS.map(([, what, hint], i) => `<div><span class="num">${i + 1}</span><b>${what}</b><span class="sub">${hint}</span></div>`).join("")}</div>
-        <div class="hero-cta"><button class="btn primary big" type="button" data-go="upload">${ready() ? "Continue matching" : "Start matching"} →</button>
-          <span class="small muted">Nothing to install. Your files stay on this computer.</span></div>
-      </section>
-      ${outcomes}
-    </div>`;
-  }
-
-  // ======================================================== step 1
   const fieldLabel = (spec) => spec.meaning.split(",")[0].split(" (")[0].split(" '")[0];
 
   function columnPicker(group, spec, current, headers) {
@@ -844,185 +356,187 @@ const SAMPLE = /*SAMPLE*/;
       ${headers.map((h) => `<option ${h === current ? "selected" : ""}>${esc(h)}</option>`).join("")}</select></label>`;
   }
 
-  function missingColumnsCard() {
-    const r = R();
-    const missing = [];
+  const profIndex = (prof) => R().grid.profs.indexOf(prof);
+  const eventsOf = (prof) => R().plan.events[profIndex(prof)] || 0;
+  // ======================================================== screens: one job each
+  const NOUN = { club: "clubs", prof: "professors", lecture: "lectures" };
+  const h1 = (t) => `<h1 tabindex="-1">${t}</h1>`;
+  const back = (to, label) => `<button type="button" class="t back" data-go="${to}">${label}</button>`;
+  const noteBox = () => (state.note ? `<p class="note" role="status">${esc(state.note)}</p>` : "");
+
+  function screenFiles() {
+    const f = state.files, r = R(), next = FILES.findIndex(([k]) => !f[k]);
+    if (r && r.data && !r.plan) return screenColumns();
+    const count = r && r.data ? { club: r.data.clubs.length, prof: r.data.profs.length, lecture: r.data.lectures.length } : state.counts;
+    const msg = state.uploadMsg || (r && r.error ? `These files couldn't be read: ${r.error}.` : "");
+    const title = ["Add the club requests", "Add the faculty responses", "Add the lecture list"][next];
+    return `${h1(next < 0 ? "All three spreadsheets are in" : title)}
+      <p class="lead">${next < 0 ? (r && r.error ? "Replace the one that isn't right." : "Replace one if it has changed.") : `File ${next + 1} of 3. ${FILES[next][2]}`}</p>
+      ${msg ? `<p class="note bad" role="alert">${esc(msg)}</p>` : ""}
+      <div class="cards">${FILES.map(([k, name], i) => `<div class="card ${i === next ? "on" : ""}"><div><b>${name}</b>${f[k] ? `<p class="q">${esc(state.usingSample ? cap(SAMPLE_NAME) : state.names[k] || "")}</p>` : ""}</div>
+        ${f[k] ? `<span>${count[k] ? `${count[k]} ${NOUN[k]} ` : ""}✓ &nbsp;${state.usingSample ? "" : `<button type="button" class="t" data-choose aria-label="Replace ${name.toLowerCase()}">Replace</button>`}</span>` : `<button type="button" class="b sm ${i === next ? "" : "g"}" data-choose aria-label="Choose file for ${name.toLowerCase()}">Choose file</button>`}</div>`).join("")}</div>
+      ${ready() ? `<div class="acts"><button type="button" class="b" data-go="${gapClubs().length ? "gaps" : "done"}">Continue</button><button type="button" class="b g" id="clear-files">Start over</button></div>`
+        : `<div class="under q"><p>Excel or CSV. The clubs are matched as soon as all three are in. Your files stay on this computer.</p>${SAMPLE && next === 0 ? `<button type="button" class="t" data-sample>Try it with ${esc(SAMPLE_NAME)}</button>` : ""}</div>`}`;
+  }
+
+  // Shown only when a spreadsheet's column names have changed so much that the matcher can't find one.
+  function screenColumns() {
+    const r = R(), missing = [];
     for (const [g] of FILES) for (const spec of Engine.COLUMN_SPEC[g]) {
       const v = r.data.columns[g][spec.field];
       if (spec.required && !(Array.isArray(v) ? v.length : v)) missing.push([g, spec]);
     }
-    const empty = r.blocking.filter((i) => i.kind === "empty_file");
-    return `<div class="card"><div class="card-h"><h2>One more thing before we can match</h2><span class="tag warn">Needs your help</span></div>
-      <div class="card-b" style="display:grid;gap:14px">
-        ${empty.map((i) => `<p><b>${esc(FILE_NAME[Object.keys(Engine.FILES).find((k) => Engine.FILES[k] === i.subject)] || i.subject)}</b> has no rows in it. Check you saved the right sheet.</p>`).join("")}
-        ${missing.length ? `<p>Some column names in your spreadsheets are different from last time, so we couldn't find these. Pick the column that holds each one and matching starts straight away.</p>
-        <div class="colgrid">${missing.map(([g, spec]) => `<div><div class="sub" style="margin-bottom:4px">In <b>${FILE_NAME[g]}</b>, usually headed “${esc(spec.label)}”</div>
-          ${columnPicker(g, spec, r.data.columns[g][spec.field], r.data.headers[g])}</div>`).join("")}</div>` : ""}
-      </div></div>`;
+    const empty = r.blocking.filter((i) => i.kind === "empty_file").map((i) => FILE_NAME[Object.keys(Engine.FILES).find((k) => Engine.FILES[k] === i.subject)] || i.subject);
+    return `${h1(missing.length ? "Which column is it in?" : "One spreadsheet is empty")}
+      <p class="lead">${missing.length ? `${missing.length === 1 ? "A column has" : "Some columns have"} a different name from last time. Pick the right one and the clubs are matched.` : `${esc(empty.join(" and "))} has no rows in it. Check that the right sheet was saved, then add it again.`}</p>
+      <div class="cards">${missing.map(([g, spec]) => `<div><p class="q" style="margin-bottom:6px">In ${FILE_NAME[g].toLowerCase()}, usually called “${esc(spec.label)}”</p>${columnPicker(g, spec, r.data.columns[g][spec.field], r.data.headers[g])}</div>`).join("")}</div>
+      <div class="acts"><button type="button" class="b g" id="clear-files">Start over with other files</button></div>`;
   }
 
-  function stepUpload() {
-    const f = state.files, have = FILES.filter(([k]) => f[k]).length;
-    const r = R();
-    const list = FILES.map(([k, name, desc]) => `<div class="need ${f[k] ? "ok" : ""}">
-        <span class="dot" aria-hidden="true">${f[k] ? "✓" : ""}</span>
-        <div><b>${name}</b><span class="sub">${desc}</span>
-        <div class="status">${f[k] ? `Added${state.usingSample ? " (2026 file)" : `: ${esc(state.names[k] || "")}`}` : "Still needed"}</div></div></div>`).join("");
-    let banner = "";
-    if (state.uploadMsg) banner = `<div class="banner err">${esc(state.uploadMsg)}</div>`;
-    else if (r && r.error) banner = `<div class="banner err">These files couldn't be read: ${esc(r.error)}.</div>`;
-    else if (ready()) banner = `<div class="banner"><span>All three files are in. Next, choose which plan you'd like.</span><button class="btn primary small" type="button" data-go="plan">Choose a plan →</button></div>`;
-    const fixer = r && r.data && !r.plan ? missingColumnsCard() : "";
-    const body = `${banner}${fixer}
-      <div class="upload">
-        <div style="display:grid;gap:14px">
-          <div class="drop" id="drop">
-            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>
-            <strong>Drag the three files here</strong>
-            <span class="muted">Excel or CSV files both work. Drop them all at once, in any order.</span>
-            <button class="btn primary" type="button" id="choose">Choose files from my computer</button>
-          </div>
-          <div class="card card-b howto">
-            <b>How to get the files</b>
-            <ol>
-              <li>Find the three spreadsheets: the club requests, the faculty responses and the lecture list.</li>
-              <li>If they're Excel files, use them as they are. If they're in Google Sheets, choose <b>File → Download → Microsoft Excel (.xlsx)</b>.</li>
-              <li>Drag the three files into the box above.</li>
-            </ol>
-            <p class="small muted">Your files are read on this computer only. Nothing is uploaded or saved anywhere.</p>
-          </div>
-        </div>
-        <div class="card">
-          <div class="card-h"><h2>Files needed</h2><span class="tag ${have === 3 ? "good" : "plain"}">${have} of 3 added</span></div>
-          <div class="checklist">${list}</div>
-          ${SAMPLE || have ? `<div class="card-b" style="border-top:1px solid var(--line);display:grid;gap:8px">
-            ${SAMPLE ? `<span class="small muted">Just looking around? Load this year's files to see how it works.</span>` : ""}
-            <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">${SAMPLE ? `<button class="btn small" type="button" id="use-sample" ${state.usingSample ? "disabled" : ""}>${state.usingSample ? "2026 files loaded" : "Try it with the 2026 files"}</button>` : ""}
-            ${have ? `<button class="link small" type="button" id="clear-files">Remove files and start over</button>` : ""}</div>
-          </div>` : ""}
-        </div>
-      </div>`;
-    return frame("Step 1: Add the three planning spreadsheets", body,
-      "Add the club requests, the faculty responses and the lecture list. Matching starts as soon as all three are in.",
-      ["home", "Home"], ["plan", "Next: Choose a plan", !ready()]);
+  function screenGaps() {
+    const list = gapClubs(), n = without(), why = [...new Set(list.map((c) => (gapOf(c.id) || {}).reason).filter(Boolean))];
+    const same = why.length === 1 ? { "No request form submitted": "They didn't send a request form.", "Missing availability": "They didn't say which months they can host.", "No themes or lectures requested": "They didn't pick a talk or topic." }[why[0]] : null;
+    return `${back("files", "Back to the files")}${h1(n ? `${plural(n, "club")} ${n === 1 ? "has" : "have"} no speaker` : "Every club has a speaker")}
+      <p class="lead">${n ? `${same ? same + " " : ""}Choose a speaker if ${n === 1 ? "the club wants" : "they want"} one, or leave ${n === 1 ? "it" : "them"} empty. The other ${withSpeaker()} clubs are matched.` : "You can still change the ones you chose here."}</p>${noteBox()}
+      <div class="rows">${list.map((c) => {
+        const who = speakerName(c.id), u = gapOf(c.id);
+        return `<div class="r"><div><b>${esc(c.name)}</b>${who ? `<small>${esc(who)}</small>` : same ? "" : `<small>${esc(SHORT[u.reason] || u.reason)}</small>`}</div>
+          <button type="button" class="${who ? "t" : "b g sm"}" data-club="${esc(c.id)}" aria-label="${who ? "Change the speaker" : "Choose a speaker"} for ${esc(c.name)}">${who ? "Change" : "Choose a speaker"}</button></div>`;
+      }).join("")}</div>
+      <div class="end"><button type="button" class="b" data-go="done">${n ? `Finish and leave ${n} empty` : "Continue"}</button></div>`;
   }
 
-  // ======================================================== step 2: choose a plan
-  function stepPlan() {
-    const plans = allPlans(), lead = leaders(plans);
-    const toggle = `<div class="seg" role="group" aria-label="Show plans as"><button type="button" data-planview="cards" aria-pressed="${state.planView === "cards"}">Side by side</button><button type="button" data-planview="charts" aria-pressed="${state.planView === "charts"}">As charts</button></div>`;
-    let body;
-    if (state.planView === "charts") {
-      const chart = (k, title, note) => `<div class="card"><div class="card-h"><h2>${title}</h2><span class="sub">${note}</span></div><div class="card-b">${bars(plans.map((p) => ({ label: p.label, value: p.summary[k], hi: p.key === state.opts.plan })))}</div></div>`;
-      body = `<div class="charts2">${chart("clubs_matched", "Clubs that get a speaker", "More is better")}${chart("first_choice_lectures", "Clubs getting the talk they ranked 1st", "More is better")}${chart("repeat_speakers", "Repeat speakers", "Fewer is better")}${chart("profs_used", "Faculty giving at least one talk", "More shares the work")}</div>
-        <p class="small muted">The highlighted bar is the plan you've picked. Switch to “Side by side” to pick a different one.</p>`;
-    } else {
-      body = `<div class="pcards">${plans.map((p) => planCard(p, lead)).join("")}</div>${whyBox(plans)}`;
-    }
-    return frame("Step 2: Choose a plan", `<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center"><span class="muted">A gold ★ shows which plan does best on each line.</span>${toggle}</div>${body}`,
-      "Each plan below is a complete set of matches for your files, made with a different goal in mind. Pick one. Recommended suits most years. You can change your mind at any time.",
-      ["upload", "Back"], ["review", "Next: Review matches"]);
+  const talksLine = (prof) => { const t = [...new Set(prof.lectures.map((l) => l.title))]; return t.length ? t.slice(0, 2).join(", ") + (t.length > 2 ? ` and ${t.length - 2} more` : "") : ""; };
+  // One line on the talk, one on why them or what to know first.
+  function speakerCard(club, pair) {
+    const { prof } = pair, left = roomLeft(prof), about = [];
+    if (pair.allowed) about.push(`Free when the club is: ${monthsText(pair.shared_months)}`);
+    else if (club.months.length) about.push(pair.shared_months.length ? "Doesn't offer a talk the club asked for" : "Not free in the club's months");
+    if (pair.travel_note && pair.travel_fit > 0) about.push(cap(pair.travel_note).replace(/^In the (.*), which they asked for$/, "Asked to travel to the $1").replace(/^Asked for (.*) by name$/, "Asked to go to $1").replace(/^Within the (.*) they asked for$/, "Asked for places within a $1"));
+    if (pair.repeat) about.push(`<span class="bad">Spoke to this club in the last four years</span>`);
+    about.push(left > 0 ? `Room for ${plural(left, "more talk")}` : `<span class="bad">Already booked, so another club would get someone else</span>`);
+    const talk = pair.lectures.length ? `${esc(pair.lectures[0][1])}, the club's ${Engine.ordinal(pair.lectures[0][0])} choice` : pair.allowed ? `${esc(pair.shared_themes[0])}, a topic the club chose` : esc(talksLine(prof));
+    return `<div class="card"><div><b>${esc(prof.name)}</b><p>${talk}</p><p class="q">${about.join(". ")}</p></div>
+      <button type="button" class="b sm" data-book="${esc(prof.name)}" aria-label="Choose ${esc(prof.name)}">Choose</button></div>`;
+  }
+  // Best first: pairs that fit, then speakers with room, those who asked to travel there ahead of the rest.
+  function speakersFor(club) {
+    const grid = R().grid, now = speakerName(club.id);
+    return grid.forClub(grid.clubs.indexOf(club)).filter((p) => p.prof.name !== now && (p.allowed || (hasRoom(p.prof) && p.prof.lectures.length)))
+      .sort((a, b) => (b.allowed - a.allowed) || (a.allowed ? b.score - a.score : (a.repeat - b.repeat) || (b.travel_fit - a.travel_fit) || (roomLeft(b.prof) - roomLeft(a.prof)) || a.prof.name.localeCompare(b.prof.name)));
   }
 
-  // ======================================================== step 3: review
-  function stepReview() {
-    const s = R().plan.summary;
-    const stats = `<div class="stats">
-      <div class="card stat"><span>Clubs with a speaker</span><b>${s.clubs_matched} <small>of ${s.clubs_total}</small></b></div>
-      <div class="card stat"><span>Got the talk they ranked 1st</span><b>${s.first_choice_lectures} <small>of ${s.clubs_matched}</small></b></div>
-      <div class="card stat"><span>Clubs that need your help</span><b>${s.clubs_unmatched}</b>${s.clubs_unmatched ? `<button class="link" type="button" data-go="fix">See what to do →</button>` : ""}</div>
-    </div>`;
-    const body = stats + (state.view === "clubs" ? reviewClubs() : reviewProfs());
-    return frame(`Step 3: Review the ${esc(R().plan.label)} plan`, body,
-      "Click any club to see who was picked and why. If you'd rather send someone else, choose from the other speakers who fit, and the rest of the plan adjusts automatically.",
-      ["plan", "Back"], ["fix", "Next: Fix problems"]);
+  function screenClub() {
+    const club = clubById(state.club), m = matchOf(club.id), who = speakerName(club.id), all = speakersFor(club), shown = state.all ? all : all.slice(0, 3);
+    const u = gapOf(club.id), prof = who && profNamed(who);
+    const facts = m ? reasonsFor(m.pair, m.suggested_month) : [];
+    return `${back(state.from, state.from === "all" ? "Back to all clubs" : "Back to the clubs without a speaker")}
+      ${h1(who ? `${esc(club.name)} has ${esc(who)}` : `Choose a speaker for ${esc(club.name)}`)}
+      ${who ? `<p class="lead">${m ? `${esc(talkOf(m.pair))}${m.suggested_month ? `, in ${esc(m.suggested_month)}` : ""}` : "You chose this one. Agree the talk and the month with the club."}</p>` : u ? `<p class="lead">${esc(SHORT[u.reason] || u.reason)}.</p>` : ""}
+      ${facts.length ? `<ul class="facts">${facts.map(([ic, t]) => `<li class="${ic === "!" ? "bad" : ""}">${t}</li>`).join("")}</ul>` : ""}
+      ${club.comments ? `<p class="note">The club wrote: ${esc(club.comments)}</p>` : ""}
+      ${who ? `<div class="sec"><h2>${all.length ? "Send someone else" : "No one else fits this club"}</h2></div>` : ""}
+      <div class="cards" ${who ? 'style="margin-top:14px"' : ""}>${shown.map((p) => speakerCard(club, p)).join("") || (who ? "" : `<p>No professor has room for another talk.</p>`)}</div>
+      <div class="under">${all.length > shown.length ? `<button type="button" class="t" id="show-all">Show ${plural(all.length - shown.length, "other speaker")}</button>` : ""}
+        ${who && (state.hand[club.id] || state.pins.some(([c]) => c === club.id)) ? `<button type="button" class="t" id="undo">Undo my choice of ${esc(prof.name)}</button>` : ""}</div>`;
   }
 
-  function viewToggle() {
-    return `<div class="seg" role="group" aria-label="Show list by"><button type="button" data-view="clubs" aria-pressed="${state.view === "clubs"}">By club</button><button type="button" data-view="profs" aria-pressed="${state.view === "profs"}">By speaker</button></div>`;
-  }
-
-  function reviewClubs() {
-    const ms = R().plan.matches;
-    const q = state.q.trim().toLowerCase();
-    const rows = ms.filter((m) => !q || [m.pair.club.name, m.pair.prof.name, m.pair.club.region, m.pair.lectures.map((l) => l[1]).join(" ")].join(" ").toLowerCase().includes(q));
-    if (!state.sel || !ms.some((m) => m.pair.club.id === state.sel)) state.sel = (ms[0] || { pair: { club: {} } }).pair.club.id;
-    const list = rows.map((m) => `<tr class="row" data-sel="${esc(m.pair.club.id)}" aria-selected="${m.pair.club.id === state.sel}" tabindex="0">
-        <td><div class="who">${esc(m.pair.club.name)}</div><div class="sub">${esc(m.pair.club.region)}</div></td>
-        <td><div class="who">${esc(m.pair.prof.name)}</div><div class="sub">${m.suggested_month ? `${esc(m.suggested_month)} suggested` : ""}</div></td>
-        <td style="text-align:right">${m.pinned ? `<span class="tag gold">Your pick</span>` : m.pair.repeat ? `<span class="tag warn">Repeat</span>` : ""}</td></tr>`).join("");
-    return `<div class="review">
-      <div class="card listcard">
-        <div class="tools"><input class="search" id="q" type="search" placeholder="Find a club or speaker" value="${esc(state.q)}" aria-label="Find a club or speaker">${viewToggle()}</div>
-        <div class="scroll"><table class="list"><thead><tr><th>Club</th><th>Suggested speaker</th><th></th></tr></thead>
-          <tbody>${list || `<tr><td colspan="3" class="muted" style="padding:24px">No club or speaker matches “${esc(state.q)}”.</td></tr>`}</tbody></table></div>
-      </div>
-      <div class="card" id="detail">${clubDetail()}</div>
-    </div>`;
-  }
-
-  const profIndex = (prof) => R().grid.profs.indexOf(prof);
-  const eventsOf = (prof) => R().plan.events[profIndex(prof)] || 0;
-  const hasRoom = (prof) => eventsOf(prof) < prof.max_events;
-
-  function reasonsFor(pair, month) {
+  function reasonsFor(pair) {
     const out = [];
-    if (pair.lectures.length) {
-      const [rank, title] = pair.lectures[0];
-      out.push(["✓", `Gives the club's ${Engine.ordinal(rank)}-choice talk: <b>${esc(title)}</b>`]);
-    } else out.push(["✓", `Speaks on the club's ${Engine.ordinal(pair.choice_rank)}-choice topic: <b>${esc(pair.shared_themes[0])}</b>`]);
-    out.push(["✓", `Both are free in <b>${monthsText(pair.shared_months)}</b>${month ? `. Suggested month: <b>${esc(month)}</b>` : ""}`]);
-    if (pair.shared_formats.length) out.push(["✓", `Happy to do the club's format: ${esc(pair.shared_formats.join("; "))}`]);
-    if (pair.travel_note) out.push([pair.travel_fit > 0 ? "✓" : "!", `Travel: ${esc(cap(pair.travel_note))}`]);
-    if (pair.repeat) out.push(["!", "Spoke to this club in the last four years. You may want to choose one of the other speakers below."]);
+    if (pair.lectures.length) out.push(["✓", `The talk is the club's ${Engine.ordinal(pair.lectures[0][0])} choice.`]);
+    else out.push(["✓", `It is a topic the club chose, but not a talk it named.`]);
+    out.push(["✓", `Both are free in ${monthsText(pair.shared_months)}.`]);
+    if (pair.travel_note) out.push([pair.travel_fit > 0 ? "✓" : "!", `Travel: ${esc(pair.travel_note)}.`]);
+    if (pair.repeat) out.push(["!", "Spoke to this club in the last four years."]);
     return out;
   }
 
-  function clubDetail() {
-    const m = R().plan.matches.find((x) => x.pair.club.id === state.sel);
-    if (!m) return `<div class="card-b muted">Click a club on the left to see its details.</div>`;
-    const { pair } = m, club = pair.club, prof = pair.prof;
-    const shared = new Set(pair.shared_months), cm = new Set(club.months);
-    const c = R().grid.clubs.indexOf(club);
-    const alts = R().grid.forClub(c).filter((p) => p.allowed && p.prof !== prof).sort((a, b) => b.score - a.score).slice(0, 4);
-    return `<div class="card-b detail">
-      <div><div class="lead">${esc(club.name)}${club.region ? " · " + esc(club.region) : ""}</div><h2>${esc(prof.name)}</h2><div class="sub">${esc(titleOf(prof))} · booked for ${eventsOf(prof)} of the ${plural(prof.max_events, "event")} they offered</div></div>
-      <div class="sec"><h3>Why this speaker</h3><ul class="reasons">${reasonsFor(pair, m.suggested_month).map(([ic, t]) => `<li><span class="ic ${ic === "!" ? "w" : ""}">${ic}</span><span>${t}</span></li>`).join("")}</ul></div>
-      <div class="sec"><h3>Months</h3>
-        <div class="cal">${MONTHS.map((mo) => `<div class="${mo === m.suggested_month ? "both pick" : shared.has(mo) ? "both" : cm.has(mo) ? "club" : ""}" title="${mo}">${mo.slice(0, 3)}</div>`).join("")}</div>
-        <div class="cal-key"><span><i class="both pick"></i>Suggested</span><span><i class="both"></i>Both free</span><span><i class="club"></i>Only the club is free</span><span><i></i>Club not free</span></div></div>
-      ${club.comments ? `<div class="sec"><h3>Note from the club</h3><p class="quote">${esc(club.comments)}</p></div>` : ""}
-      <label class="keep"><input type="checkbox" id="keep" data-club="${esc(club.id)}" data-prof="${esc(prof.name)}" ${m.pinned ? "checked" : ""}> Keep ${esc(lastName(prof.name))} for ${esc(club.name)}, even if I change settings</label>
-      <div class="sec"><h3>Other speakers who could do this</h3>
-        ${alts.length ? `<div class="options">${alts.map((a) => `<div class="option">
-            <div><div class="nm">${esc(a.prof.name)}</div><div class="sub">${a.lectures.length ? `${Engine.ordinal(a.lectures[0][0])}-choice talk: ${esc(a.lectures[0][1])}` : `${Engine.ordinal(a.choice_rank)}-choice topic: ${esc(a.shared_themes[0])}`} · free ${monthsText(a.shared_months)}</div>
-              <div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap">${hasRoom(a.prof) ? `<span class="tag good">Available</span>` : `<span class="tag plain">Already booked elsewhere</span>`}${a.repeat ? `<span class="tag warn">Spoke here recently</span>` : ""}</div></div>
-            <button class="btn small" type="button" data-pin="${esc(club.id)}" data-prof="${esc(a.prof.name)}">Choose instead</button></div>`).join("")}</div>
-          <p class="small muted">If you choose someone who is already booked elsewhere, that other club gets a new suggestion automatically.</p>`
-        : `<p class="muted">No other faculty member fits this club's months and topics.</p>`}
-      </div>
-      <details class="more"><summary>How the match score was worked out</summary>${scoreMath(pair)}</details>
-    </div>`;
+  function screenDone() {
+    const n = without(), total = R().grid.clubs.length;
+    return `${back(gapClubs().length ? "gaps" : "files", gapClubs().length ? "Back to the clubs without a speaker" : "Back to the files")}
+      ${h1(n ? `${withSpeaker()} of ${total} clubs have a speaker` : `All ${total} clubs have a speaker`)}
+      <p class="lead">${n ? `The other ${n === 1 ? "one is" : `${n} are`} on the “Needs attention” sheet in the file.` : "The file has the speaker, talk and month for each."}</p>${noteBox()}
+      <div class="acts"><button type="button" class="b" id="dl-xlsx">Download Excel</button><button type="button" class="b g" data-go="all">See all ${total} clubs</button></div>
+      <p class="q" style="margin-top:22px" id="dl-note" role="status">${esc(state.saved)}</p>`;
   }
 
-  function scoreMath(pair) {
-    const w = R().grid.weights, n = (x) => Number(x.toFixed(2));
-    const cf = (r) => (r === null ? 1 : Math.max(0.2, 1 - 0.1 * w.choice_rank * (r - 1)));
-    const lec = pair.lectures.reduce((s, [r]) => s + cf(r), 0) * 10 * w.lecture_match;
-    const th = 5 * w.theme_match * pair.shared_themes.length * cf(pair.choice_rank);
-    const mo = 2 * w.month_overlap * pair.shared_months.length, fo = 1 * w.format_match * pair.shared_formats.length;
-    const club = pair.club;
-    return `<table class="math">
-      <tr><td>Talks the club asked for (${pair.lectures.length}, earlier choices count more)</td><td>${n(lec)}</td></tr>
-      <tr><td>Topics in common (${pair.shared_themes.length})</td><td>${n(th)}</td></tr>
-      <tr><td>Months both are free (${pair.shared_months.length})</td><td>${n(mo)}</td></tr>
-      <tr><td>Talk formats in common (${pair.shared_formats.length})</td><td>${n(fo)}</td></tr>
-      ${pair.fit - (lec + th + mo + fo) > 0.05 ? `<tr><td>Your team's pick</td><td>${n(pair.fit - (lec + th + mo + fo))}</td></tr>` : ""}
-      <tr><td>Times club priority (size ${esc(club.size || "unknown")}, engagement ${club.engagement ?? "unknown"})</td><td>× ${pair.priority.toFixed(2)}</td></tr>
-      <tr><td>Times senior speaker boost${pair.priority >= 0.7 ? "" : " (only for top clubs)"}</td><td>× ${pair.boost.toFixed(2)}</td></tr>
-      <tr class="total"><td>Match score</td><td>${pair.score.toFixed(1)}</td></tr></table>
-      <p class="small muted" style="margin-top:8px">Higher means a better fit. The ${esc(R().plan.label)} plan also weighs serving every club, each club's ranking, repeat speakers and spreading talks across faculty.</p>`;
+  function allRows() {
+    const q = state.q.trim().toLowerCase();
+    const rows = R().grid.clubs.slice().sort((a, b) => (!!speakerName(a.id) - !!speakerName(b.id)) || a.name.localeCompare(b.name))
+      .filter((c) => !q || `${c.name} ${speakerName(c.id) || ""}`.toLowerCase().includes(q))
+      .map((c) => { const m = matchOf(c.id), who = speakerName(c.id); return `<button type="button" class="club" data-club="${esc(c.id)}"><b>${esc(c.name)}</b><span class="${who ? "" : "none"}">${who ? esc(who) : "No speaker"}</span><span>${m ? esc(m.suggested_month || "") : who ? "Ask club" : ""}</span></button>`; }).join("");
+    return rows ? `<div class="club hd"><span>Club</span><span>Speaker</span><span>Month</span></div>${rows}` : `<p class="q" style="padding:22px 0">No club or speaker matches “${esc(state.q)}”.</p>`;
   }
+  function screenAll() {
+    return `${back("done", "Back to the download")}${h1(`All ${R().grid.clubs.length} clubs`)}
+      <p class="lead">Choose a club to see why it got its speaker, or to send someone else.</p>${noteBox()}
+      <input class="find" id="q" type="search" placeholder="Find a club or a speaker" aria-label="Find a club or a speaker" value="${esc(state.q)}"><div id="rows" style="margin-top:12px">${allRows()}</div>`;
+  }
+
+  function screenOptions() {
+    const r = R(), lv = state.opts.levels, issues = r && r.data ? Engine.dataIssues(r.data) : [], word = { error: "Must fix", warning: "Worth a look", info: "For your information" };
+    const open = (k) => `data-sect="${k}" ${state.sect && state.sect[k] ? "open" : ""}`;
+    const plans = ready() ? allPlans() : null;
+    return `${back(state.before || "files", "Back")}${h1("Options and help")}<p class="lead">You don't need any of this to match the clubs.</p>
+      <div class="rows">
+      <details ${open("help")}><summary>How the matching works</summary><div class="in">
+        <ul><li>A speaker and a club must both be free in at least one month.</li><li>The speaker must offer a talk or a topic the club asked for.</li><li>Each club gets one speaker, and no one is booked for more talks than they offered.</li></ul>
+        <p>It gives as many clubs as possible a speaker. After that it goes by the talk each club ranked highest, avoids anyone the club heard in the last four years, and shares the talks across the faculty.</p>
+        <p>If your spreadsheets are in Google Sheets, open each one, choose File, Download, Microsoft Excel, and add those three files here.</p></div></details>
+      ${r && r.data ? `<details ${open("issues")}><summary>Check the spreadsheets${issues.length ? ` (${plural(issues.length, "note")})` : ""}</summary><div class="in">${issues.length ? `<ul>${issues.map((i) => `<li><b>${esc(i.subject)}</b>: ${esc(i.message)} <span class="${i.severity === "error" ? "bad" : "q"}">${word[i.severity]}</span></li>`).join("")}</ul>` : "<p>The spreadsheets look clean.</p>"}</div></details>` : ""}
+      <details ${open("plan")}><summary>Match the clubs a different way</summary><div class="in"><div>${PLAN_ORDER.map((k) => { const p = plans && plans.find((x) => x.key === k); return `<label class="pick"><input type="radio" name="plan" value="${k}" ${state.opts.plan === k ? "checked" : ""}><b>${esc(Engine.MODES[k].label)}${p ? `<span class="q" style="font-weight:400">, ${p.summary.clubs_matched} clubs, ${p.summary.first_choice_lectures} with their 1st choice</span>` : ""}</b><span class="q">${esc(BLURB[k])}</span></label>`; }).join("")}</div></div></details>
+      <details ${open("prio")}><summary>Change what matters most</summary><div class="in"><label class="colpick"><span>Quick setting</span><select id="t-preset">${presetOptions(matchingPreset(lv))}</select></label>${prioSliders(lv)}
+        <div class="acts" style="margin:0"><button type="button" class="b g sm" id="t-reset" ${changedLevels().length ? "" : "disabled"}>Back to standard</button></div></div></details>
+      ${r && r.data ? `<details ${open("cols")}><summary>Pick the spreadsheet columns</summary><div class="in"><p>Only needed if a column's name changed and the matcher read the wrong one.</p>${FILES.map(([g, name]) => `<h3>${name}</h3><div class="colgrid">${Engine.COLUMN_SPEC[g].map((spec) => columnPicker(g, spec, r.data.columns[g][spec.field], r.data.headers[g])).join("")}</div>`).join("")}</div></details>` : ""}
+      <details ${open("save")}><summary>Save these options for next year</summary><div class="in"><div class="acts" style="margin:0"><button type="button" class="b g sm" id="save-settings">Save options to a file</button><button type="button" class="b g sm" id="load-settings">Load saved options</button>${ready() ? `<button type="button" class="b g sm" id="dl-csv">Download the matches as CSV</button>` : ""}</div></div></details></div>`;
+  }
+
+  const SCREENS = { files: screenFiles, gaps: screenGaps, club: screenClub, done: screenDone, all: screenAll, options: screenOptions };
+  const SHAPE = { files: "", gaps: "list", club: "", done: "mid", all: "list", options: "list" };
+  function render() {
+    const s = $("#stage"), key = state.step + (state.step === "club" ? state.club : ""), moved = render.last !== undefined && render.last !== key;
+    s.className = SHAPE[state.step];
+    if (moved) $("#toast").hidden = true;
+    s.innerHTML = SCREENS[state.step]();
+    $("#open-options").hidden = state.step === "options";
+    wire(s);
+    if (moved) { window.scrollTo(0, state.scroll && state.scroll[key] && render.back ? state.scroll[key] : 0); $("h1", s).focus({ preventScroll: true }); }
+    render.last = key; render.back = false;
+  }
+  // The browser's Back button steps back one screen instead of leaving the page and losing the files.
+  function go(step, extra) {
+    if (step !== "files" && step !== "options" && !ready()) return;
+    state.scroll = Object.assign(state.scroll || {}, { [render.last]: window.scrollY });
+    render.back = (state.step === "club" && step !== "club") || state.step === "options";
+    if (step === "options" && state.step !== "options") state.before = state.step;
+    if (step !== "options" && state.step !== "options") state.note = "";
+    Object.assign(state, extra, { step });
+    try { history.pushState({ step, club: state.club, from: state.from }, ""); } catch (e) { /* not allowed in this view */ }
+    render();
+  }
+  window.addEventListener("popstate", (e) => {
+    const to = e.state || { step: "files" };
+    if (to.step !== "files" && to.step !== "options" && !ready()) return;
+    if (to.step === "club" && !clubById(to.club)) return;
+    Object.assign(state, to); render.back = true; render();
+  });
+
+  // What each problem means and what to do about it. The Excel file uses these words too.
+  const PROBLEMS = {
+    "No request form submitted": ["These clubs didn't send a request form", ["Contact each club to see whether they'd like a speaker this year.", "If they would, choose one of the speakers suggested here, who all have room for another talk.", "Or add their request to the club spreadsheet and add it again. Everything re-matches automatically."], "bad"],
+    "Missing availability": ["These clubs didn't say which months they can host", ["Contact each club and ask which months work.", "Add the months to the Availability column in the club spreadsheet, then add it again."], "bad"],
+    "No themes or lectures requested": ["These clubs didn't pick a talk or topic", ["Ask each club to choose up to five talks from the lecture list.", "Add them to the club spreadsheet, then add it again."], "bad"],
+    "All suitable professors are fully booked": ["Good speakers exist, but they're already fully booked", ["Book one of the speakers below anyway (the club they move from gets a new suggestion), or", "ask a speaker whether they could do one more event, then raise their number in the faculty spreadsheet."], "warn"],
+    "Left out so suitable professors are not overloaded": ["A speaker fits, but would be taking on an extra talk", ["The plan held back so faculty aren't overloaded. If you're happy for a speaker to do more, book them.", "To do this automatically, lower “Share talks across faculty” under Options."], "warn"],
+    "No shared months with any professor": ["No speaker is free in the months these clubs picked", ["Ask the club whether other months would work, or ask a speaker about their availability."], "warn"],
+    "No content overlap with any available professor": ["No speaker offers what these clubs asked for", ["Ask the club to pick a different talk from the lecture list. The closest speakers are listed."], "warn"],
+  };
+
+  const SHORT = {
+    "No request form submitted": "Didn't send a request form", "Missing availability": "Didn't say which months they can host", "No themes or lectures requested": "Didn't pick a talk or topic",
+    "All suitable professors are fully booked": "The right speakers are fully booked", "Left out so suitable professors are not overloaded": "A speaker fits, but would take on an extra talk",
+    "No shared months with any professor": "No speaker is free in their months", "No content overlap with any available professor": "No speaker offers what they asked for",
+  };
 
   function profRows() {
     const r = R(), allowedBy = new Map();
@@ -1034,218 +548,16 @@ const SAMPLE = /*SAMPLE*/;
     }).sort((a, b) => (b.n - a.n) || (a.prof.name < b.prof.name ? -1 : 1));
   }
 
-  function reviewProfs() {
-    const rowsAll = profRows();
-    const q = state.q.trim().toLowerCase();
-    const rows = rowsAll.filter((x) => !q || [x.prof.name, x.booked.map((m) => m.pair.club.name).join(" ")].join(" ").toLowerCase().includes(q));
-    if (!state.selProf || !rowsAll.some((x) => x.prof.name === state.selProf)) state.selProf = (rowsAll[0] || { prof: {} }).prof.name;
-    const plain = { "Full": ["good", "All events booked"], "Has room": ["gold", "Can take more"], "Available, unassigned": ["plain", "Not booked yet"], "No club fits": ["warn", "No club fits"], "No lectures on file": ["bad", "No lectures listed"] };
-    const list = rows.map((x) => `<tr class="row" data-prof-sel="${esc(x.prof.name)}" aria-selected="${x.prof.name === state.selProf}" tabindex="0">
-        <td><div class="who">${esc(x.prof.name)}</div><div class="sub">${esc(titleOf(x.prof))}</div></td>
-        <td><div class="load">${Array.from({ length: x.prof.max_events }, (_, k) => `<i class="${k < x.n ? "on" : ""}"></i>`).join("")}</div><div class="sub">${x.n} of ${x.prof.max_events} events</div></td>
-        <td style="text-align:right"><span class="tag ${plain[x.status][0]}">${plain[x.status][1]}</span></td></tr>`).join("");
-    const x = rowsAll.find((y) => y.prof.name === state.selProf);
-    let detail = `<div class="card-b muted">Click a speaker on the left to see their details.</div>`;
-    if (x) {
-      const prof = x.prof, grid = R().grid;
-      const fits = grid.clubs.map((club, c) => grid.at(c, x.p)).filter((pair) => pair.allowed && !x.booked.some((m) => m.pair === pair)).sort((a, b) => b.score - a.score).slice(0, 6);
-      const why = x.status === "No lectures on file" ? "This person isn't in the lecture list, so they can't be matched. Add their lectures to the lecture spreadsheet."
-        : x.status === "No club fits" ? "None of the clubs asked for their topics in months they're free."
-        : "Not booked yet. Other speakers were a closer fit for the clubs that want these topics.";
-      detail = `<div class="card-b detail">
-        <div><div class="lead">${esc(titleOf(prof))}</div><h2>${esc(prof.name)}</h2><div class="sub">Offered ${plural(prof.max_events, "event")} · free ${monthsText(prof.months)}</div></div>
-        <div class="sec"><h3>Booked with</h3>${x.booked.length ? `<ul class="reasons">${x.booked.map((m) => `<li><span class="ic">✓</span><span><b>${esc(m.pair.club.name)}</b>${m.suggested_month ? ` · ${esc(m.suggested_month)}` : ""}<br><span class="sub">${esc(m.pair.lectures.map((l) => l[1]).join("; ") || m.pair.shared_themes.join("; "))}</span></span></li>`).join("")}</ul>` : `<p class="muted">${why}</p>`}</div>
-        <div class="sec"><h3>Lectures they offer</h3><ul class="notes">${prof.lectures.map((l) => `<li>${esc(l.title)}</li>`).join("") || "<li>None listed</li>"}</ul></div>
-        ${fits.length ? `<div class="sec"><h3>Other clubs that could host them</h3><div class="options">${fits.map((pair) => `<div class="option"><div><div class="nm">${esc(pair.club.name)}</div><div class="sub">free ${monthsText(pair.shared_months)}</div></div><button class="btn small" type="button" data-pin="${esc(pair.club.id)}" data-prof="${esc(prof.name)}">Book for this club</button></div>`).join("")}</div></div>` : ""}
-        ${prof.travel_wishes ? `<div class="sec"><h3>Where they'd like to travel</h3><p class="quote">${esc(prof.travel_wishes)}</p></div>` : ""}
-      </div>`;
-    }
-    return `<div class="review">
-      <div class="card listcard">
-        <div class="tools"><input class="search" id="q" type="search" placeholder="Find a speaker or club" value="${esc(state.q)}" aria-label="Find a speaker or club">${viewToggle()}</div>
-        <div class="scroll"><table class="list"><thead><tr><th>Speaker</th><th>Events</th><th></th></tr></thead><tbody>${list}</tbody></table></div>
-      </div>
-      <div class="card" id="detail">${detail}</div>
-    </div>`;
+  const prioSliders = (lv) => PRIORITIES.map(([, title, items]) => `<div><h3>${title}</h3>${items.map(([k, label, summary, , explain]) => `<div class="prio">
+      <label><span class="ph"><b>${esc(label)}</b><output class="${lv[k] === STANDARD_LEVELS[k] ? "" : "ch"}">${lv[k]}</output></span>
+        <input type="range" min="0" max="4" step="1" value="${LEVELS.indexOf(lv[k])}" data-level="${k}" aria-label="${esc(label)}" aria-valuetext="${lv[k]}"></label>
+      <details class="what"><summary>${esc(summary)}</summary><p>${esc(explain)}</p></details></div>`).join("")}</div>`).join("");
+  function slide(x) {
+    const l = LEVELS[+x.value], o = $("output", x.parentNode);
+    o.textContent = l; o.className = l === STANDARD_LEVELS[x.dataset.level] ? "" : "ch"; x.setAttribute("aria-valuetext", l);
+    return l;
   }
-
-  // ======================================================== step 4: fix
-  const PROBLEMS = {
-    "No request form submitted": ["These clubs didn't send a request form", ["Contact each club to see whether they'd like a speaker this year.", "If they would, suggest one of the speakers below who still have open slots (speakers who asked to visit that city are listed first).", "Or add their request to the club spreadsheet and add it again in Step 1. Everything re-matches automatically."], "bad"],
-    "Missing availability": ["These clubs didn't say which months they can host", ["Contact each club and ask which months work.", "Add the months to the Availability column in the club spreadsheet, then add it again in Step 1."], "bad"],
-    "No themes or lectures requested": ["These clubs didn't pick a talk or topic", ["Ask each club to choose up to five talks from the lecture list.", "Add them to the club spreadsheet, then add it again in Step 1."], "bad"],
-    "All suitable professors are fully booked": ["Good speakers exist, but they're already fully booked", ["Book one of the speakers below anyway (the club they move from gets a new suggestion), or", "ask a speaker whether they could do one more event, then raise their number in the faculty spreadsheet."], "warn"],
-    "Left out so suitable professors are not overloaded": ["A speaker fits, but would be taking on an extra talk", ["The plan held back so faculty aren't overloaded. If you're happy for a speaker to do more, book them below.", "To do this automatically, lower “Share talks across faculty” on the Final plan page."], "warn"],
-    "No shared months with any professor": ["No speaker is free in the months these clubs picked", ["Ask the club whether other months would work, or ask a speaker about their availability."], "warn"],
-    "No content overlap with any available professor": ["No speaker offers what these clubs asked for", ["Ask the club to pick a different talk from the lecture list. The closest speakers are listed."], "warn"],
-  };
-
-  function suggestionLine(u, name, note) {
-    const r = R(), c = r.grid.clubs.indexOf(u.club), p = r.grid.profs.findIndex((x) => x.name === name);
-    const pair = p >= 0 ? r.grid.at(c, p) : null;
-    let sub;
-    if (note.startsWith("still free: ")) sub = cap(note.slice(12));
-    else if (note.startsWith("near miss: ")) sub = `Close, but ${note.slice(11)}`;
-    else if (pair) sub = `${pair.lectures.length ? `${Engine.ordinal(pair.lectures[0][0])}-choice talk` : `${Engine.ordinal(pair.choice_rank)}-choice topic`} · free ${monthsText(pair.shared_months)} · ${hasRoom(pair.prof) ? "available" : "fully booked"}`;
-    else sub = note;
-    const bookable = pair && pair.allowed;
-    return `<div class="option"><div><div class="nm">${esc(name)}</div><div class="sub">${esc(sub)}</div></div>
-      ${bookable ? `<button class="btn small" type="button" data-pin="${esc(u.club.id)}" data-prof="${esc(name)}">Book this speaker</button>` : `<span class="tag plain">${note.startsWith("still free") ? "Suggest to the club" : "Not a full fit"}</span>`}</div>`;
-  }
-
-  const ISSUE_TYPES = [["all", "Everything"], ["error", "Must fix"], ["warning", "Worth a look"], ["info", "For your information"]];
-  function issuesCard(data) {
-    const issues = Engine.dataIssues(data);
-    const counts = { all: issues.length };
-    for (const i of issues) counts[i.severity] = (counts[i.severity] || 0) + 1;
-    const shown = issues.filter((i) => state.issueView === "all" || i.severity === state.issueView);
-    const tone = { error: "bad", warning: "warn", info: "plain" };
-    return `<div class="card"><div class="card-h"><h2>Things we noticed in your spreadsheets</h2>
-        <div class="seg" role="group" aria-label="Show">${ISSUE_TYPES.filter(([k]) => counts[k]).map(([k, l]) => `<button type="button" data-issues="${k}" aria-pressed="${state.issueView === k}">${l} (${counts[k]})</button>`).join("")}</div></div>
-      <div class="card-b">${shown.length ? `<table class="list issues"><tbody>${shown.map((i) => `<tr><td style="width:1%"><span class="tag ${tone[i.severity]}">${ISSUE_TYPES.find((t) => t[0] === i.severity)[1]}</span></td><td><b>${esc(i.subject)}</b><div class="sub">${esc(i.message)}</div></td></tr>`).join("")}</tbody></table>` : `<p class="muted">Nothing here. The spreadsheets look clean.</p>`}
-      <p class="small muted" style="margin-top:10px">Names spelled differently between files were matched for you. Fixing the spelling in the spreadsheets keeps next year's run clean.</p></div></div>`;
-  }
-
-  function stepFix() {
-    const { plan, data } = R();
-    const groups = {};
-    plan.unmatched.forEach((u) => (groups[u.reason] = groups[u.reason] || []).push(u));
-    const blocks = Object.entries(groups).map(([k, list]) => {
-      const [title, todo, tone] = PROBLEMS[k] || [k, [], "plain"];
-      return `<div class="card">
-        <div class="card-h"><h2>${title}</h2><span class="tag ${tone}">${plural(list.length, "club")}</span></div>
-        <div class="card-b"><b>What to do</b><ol class="todo-steps">${todo.map((t) => `<li>${t}</li>`).join("")}</ol></div>
-        ${list.map((u, i) => `<details class="problem" ${i === 0 ? "open" : ""}><summary><span><b>${esc(u.club.name)}</b> <span class="sub">${esc(u.club.region)}${u.club.months.length ? ` · free ${monthsText(u.club.months)}` : ""}</span></span>
-            <span class="sub">${u.suggestions.length ? plural(u.suggestions.length, "speaker") + " to try" : "No speaker to try"}</span></summary>
-          ${u.club.requests.length ? `<div class="sub">Asked for: ${esc(u.club.requests.map((q) => q.title || q.theme).join("; "))}</div>` : ""}
-          ${u.suggestions.length ? `<div class="options">${u.suggestions.map(([n, note]) => suggestionLine(u, n, note)).join("")}</div>` : ""}</details>`).join("")}
-      </div>`;
-    }).join("");
-    const pinNotes = plan.pin_notes.length ? `<div class="banner err">${plan.pin_notes.map(esc).join(" ")}</div>` : "";
-    const body = plan.unmatched.length
-      ? `${pinNotes}<div class="fixes">${blocks}${issuesCard(data)}</div>`
-      : `${pinNotes}<div class="banner">Every club has a speaker. There's nothing to fix.</div>${issuesCard(data)}`;
-    const n = plan.unmatched.length;
-    return frame("Step 4: Help the clubs that don't have a speaker yet", body,
-      n ? `${plural(n, "club")} couldn't be matched. They're grouped by reason below, with what to do for each. You can also go on and handle these later.` : "Every club has a suggested speaker.",
-      ["review", "Back"], ["results", "Next: Final plan"]);
-  }
-
-  // ======================================================== step 5: final plan, tweak and download
-  function tweakPanel() {
-    const lv = state.opts.levels, preset = matchingPreset(lv);
-    return `<div class="card tweak"><div class="card-h"><h2>Fine-tune</h2>${changedLevels().length ? `<button class="link small" type="button" id="t-reset">Back to standard</button>` : `<span class="tag good">Standard</span>`}</div>
-      <div class="card-b tweak-b">
-        <p class="small muted">Change anything here and the plan, numbers and charts update straight away.</p>
-        <label class="colpick"><span>Plan</span><select id="t-plan">${PLAN_ORDER.map((k) => `<option value="${k}" ${state.opts.plan === k ? "selected" : ""}>${esc(Engine.MODES[k].label)}</option>`).join("")}</select></label>
-        <label class="colpick"><span>Quick setting</span><select id="t-preset"><option value="" ${preset ? "" : "selected"}>Custom</option>${Object.keys(PRESETS).map((n) => `<option ${preset === n ? "selected" : ""}>${n}</option>`).join("")}</select></label>
-        ${PRIORITIES.map(([, title, items]) => `<details class="tgroup"><summary>${title}</summary>${items.map(([k, label, summary, , explain]) => `<div class="prio">
-          <div class="prio-h"><span><b>${esc(label)}</b><span class="sub">${esc(summary)}</span></span>
-            <select data-level="${k}" aria-label="${esc(label)}">${LEVELS.map((l) => `<option ${lv[k] === l ? "selected" : ""}>${l}</option>`).join("")}</select></div>
-          <details class="what"><summary>What does this do?</summary><p>${esc(explain)}</p></details></div>`).join("")}</details>`).join("")}
-        <div class="tweak-io"><button class="btn small" type="button" id="save-settings">Save my settings</button><button class="btn small" type="button" id="load-settings">Load saved settings</button></div>
-      </div></div>`;
-  }
-
-  function stepResults() {
-    const { plan } = R(), s = plan.summary, base = baseline(), b = base.summary;
-    const delta = (k, higher) => { const d = s[k] - b[k]; return d ? `<span class="d ${(d > 0) === higher ? "good" : "bad"}" title="Compared with standard settings">${d > 0 ? "+" : "−"}${Math.abs(d)}</span>` : ""; };
-    const basePairs = new Map(base.matches.map((m) => [m.pair.club.id, m.pair.prof.name]));
-    const changed = plan.matches.filter((m) => basePairs.get(m.pair.club.id) !== m.pair.prof.name).length
-      + base.matches.filter((m) => !plan.matches.some((x) => x.pair.club.id === m.pair.club.id)).length;
-    const kpis = `<div class="kpis">
-      <div class="card stat"><span>Clubs with a speaker</span><b>${s.clubs_matched}${delta("clubs_matched", true)} <small>of ${s.clubs_total}</small></b></div>
-      <div class="card stat"><span>Got the talk they ranked 1st</span><b>${s.first_choice_lectures}${delta("first_choice_lectures", true)}</b></div>
-      <div class="card stat"><span>Repeat speakers</span><b>${s.repeat_speakers}${delta("repeat_speakers", false)}</b></div>
-      <div class="card stat"><span>Faculty giving talks</span><b>${s.profs_used}${delta("profs_used", true)}</b></div></div>`;
-    const ms = plan.matches;
-    const tabs = [["month", "Talks by month"], ["choice", "Club's ranking of its talk"], ["region", "Map of talks"], ["busy", "Busiest professors"]];
-    const chart = {
-      month: () => bars(countsOf(ms.map((m) => m.suggested_month), MONTHS), { unit: "talks" }),
-      choice: () => bars(countsOf(ms.map((m) => (m.pair.lectures.length ? Engine.ordinal(m.pair.lectures[0][0]) + " choice" : "Same topic, other talk")), ["1st choice", "2nd choice", "3rd choice", "4th choice", "5th choice", "Same topic, other talk"]), { unit: "clubs" }),
-      region: () => mapChart(ms),
-      busy: () => bars(countsOf(ms.map((m) => m.pair.prof.name)).slice(0, 10), { unit: "talks" }),
-    }[state.resTab]();
-    const changedLine = changed || changedLevels().length || state.pins.length
-      ? `<p class="small muted">${changed ? `${plural(changed, "club has", "clubs have")} a different speaker than the ${esc(plan.label)} plan with standard settings.` : (state.opts.plan === "recommended" ? "Your changes didn't move any speakers. Recommended always serves the most clubs and 1st choices first, so priorities only break ties. Pick Best fit or Balanced under Plan to see priorities make a bigger difference." : "Your changes didn't move any speakers.")} The small green and red numbers compare with standard settings.</p>` : "";
-    const body = `<div class="results">
-      ${tweakPanel()}
-      <div class="res-main">
-        ${kpis}
-        ${changedLine}
-        <div class="card dlcard"><div class="card-b dlrow">
-          <div><b>Download the final plan</b><div class="sub">One Excel file: matches, clubs that need attention, each speaker's load, all plans compared, a data check and the settings used.</div></div>
-          <div class="dlbtns"><button class="btn primary" type="button" id="dl-xlsx">Download Excel workbook</button><button class="btn small" type="button" id="dl-csv">Matches only (CSV)</button></div>
-          <p class="small muted" id="dl-note" hidden>Saving files isn't available in this view. Open the page in your browser to download.</p></div></div>
-        <div class="card"><div class="card-h"><h2>The ${esc(plan.label)} plan at a glance</h2>
-          <div class="seg" role="group" aria-label="Chart">${tabs.map(([k, l]) => `<button type="button" data-restab="${k}" aria-pressed="${state.resTab === k}">${l}</button>`).join("")}</div></div>
-          <div class="card-b chart-b">${chart}</div></div>
-      </div></div>`;
-    return frame("Step 5: Your final plan", body,
-      "Here's the finished plan. Try different settings under Fine-tune to see what works best: the numbers and charts update as you go. When you're happy, download it.",
-      ["fix", "Back"], null);
-  }
-
-  // ======================================================== overlays
-  function openModal(html) {
-    const o = $("#overlay");
-    o.innerHTML = html; o.hidden = false;
-    o.onclick = (e) => { if (e.target === o) closeModal(); };
-    $$("[data-close]", o).forEach((b) => b.onclick = closeModal);
-    const f = $(".x", o); if (f) f.focus();
-    return o;
-  }
-  function closeModal() { $("#overlay").hidden = true; $("#overlay").innerHTML = ""; }
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#overlay").hidden) closeModal(); });
-
-  function settingsPriorities(lv, preset) {
-    return `<div class="q"><b>Quick setting</b><select id="m-preset" class="wide-select"><option value="" ${preset ? "" : "selected"}>Custom</option>${Object.keys(PRESETS).map((n) => `<option ${preset === n ? "selected" : ""}>${n}</option>`).join("")}</select>
-      <span class="small muted">These decide who wins when two clubs want the same speaker. “Standard” is what most people should use.</span></div>
-      ${PRIORITIES.map(([, title, items]) => `<div class="q"><b>${title}</b><div class="prios">${items.map(([k, label, summary, , explain]) => `<div class="prio">
-        <div class="prio-h"><span><b>${esc(label)}</b><span class="sub">${esc(summary)}</span></span>
-          <select data-level="${k}" aria-label="${esc(label)}">${LEVELS.map((l) => `<option ${lv[k] === l ? "selected" : ""}>${l}</option>`).join("")}</select></div>
-        <details class="what"><summary>What does this do?</summary><p>${esc(explain)}</p></details></div>`).join("")}</div></div>`).join("")}`;
-  }
-
-  function settingsColumns() {
-    const r = R();
-    if (!r || !r.data) return `<p class="muted">Add your files in Step 1 first. Then you can check which column the matcher reads for each piece of information.</p>`;
-    return `<p class="muted small">You only need this if a spreadsheet's column names changed. The matcher finds columns by name and handles small changes on its own.</p>
-      ${FILES.map(([g, name]) => `<details class="more colsec"><summary>${name}</summary><div class="colgrid">
-        ${Engine.COLUMN_SPEC[g].map((spec) => columnPicker(g, spec, r.data.columns[g][spec.field], r.data.headers[g])).join("")}</div></details>`).join("")}`;
-  }
-
-  function openSettings() {
-    const pending = { levels: Object.assign({}, state.opts.levels), columns: JSON.parse(JSON.stringify(state.columns)) };
-    const tabs = [["prio", "Priorities"], ["cols", "Spreadsheet columns"]];
-    const body = () => (state.setTab === "prio" ? settingsPriorities(pending.levels, matchingPreset(pending.levels)) : settingsColumns());
-    const m = openModal(`<div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="set-t">
-      <div class="modal-h"><div><h2 id="set-t">Settings</h2><p class="muted small">Most people never need to change these. The recommended settings are already on.</p></div><button class="x" type="button" data-close aria-label="Close">×</button></div>
-      <div class="modal-tabs seg" role="tablist">${tabs.map(([k, l]) => `<button type="button" role="tab" data-settab="${k}" aria-pressed="${state.setTab === k}">${l}</button>`).join("")}</div>
-      <div class="modal-b" id="set-body">${body()}</div>
-      <div class="modal-f"><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="reset">Back to standard</button><button class="btn" type="button" id="m-save">Save my settings</button><button class="btn" type="button" id="m-load">Load saved settings</button></span><button class="btn primary" type="button" id="apply">Apply</button></div>
-    </div>`);
-    const bind = () => {
-      const pr = $("#m-preset", m);
-      if (pr) pr.onchange = () => { if (pr.value) { pending.levels = presetLevels(pr.value); $("#set-body", m).innerHTML = body(); bind(); } };
-      $$("select[data-level]", m).forEach((s) => s.onchange = () => { pending.levels[s.dataset.level] = s.value; const p = $("#m-preset", m); if (p) p.value = matchingPreset(pending.levels) || ""; });
-      bindColumnPickers(m, pending.columns);
-    };
-    $$("[data-settab]", m).forEach((b) => b.onclick = () => {
-      state.setTab = b.dataset.settab;
-      $$("[data-settab]", m).forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-      $("#set-body", m).innerHTML = body(); bind();
-    });
-    bind();
-    $("#reset", m).onclick = () => { pending.levels = Object.assign({}, STANDARD_LEVELS); $("#set-body", m).innerHTML = body(); bind(); };
-    $("#m-save", m).onclick = () => saveSettings(pending.levels, pending.columns);
-    $("#m-load", m).onclick = () => { closeModal(); $("#settings-input").click(); };
-    $("#apply", m).onclick = () => {
-      state.opts.levels = pending.levels; state.columns = pending.columns;
-      closeModal(); rerun();
-      toast(ready() ? "Settings applied. Matches updated." : "Settings saved");
-    };
-  }
+  const presetOptions = (preset) => `<option value="" ${preset ? "" : "selected"}>Custom</option>${Object.keys(PRESETS).map((n) => `<option ${preset === n ? "selected" : ""}>${n}</option>`).join("")}`;
 
   function bindColumnPickers(scope, target) {
     $$("select[data-col]", scope).forEach((s) => s.onchange = () => { target[s.dataset.col][s.dataset.field] = s.value || null; if (target === state.columns) rerun(); });
@@ -1280,95 +592,59 @@ const SAMPLE = /*SAMPLE*/;
   }
   $("#settings-input").addEventListener("change", (e) => { if (e.target.files[0]) loadSettings(e.target.files[0]); e.target.value = ""; });
 
-  function openHelp() {
-    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="help-t">
-      <div class="modal-h"><h2 id="help-t">How this works</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
-      <div class="modal-b">
-        <div class="help-sec"><h3>Five steps</h3><ol>
-          <li><b>Add files:</b> drag in the club requests, faculty responses and lecture list. Excel or CSV both work.</li>
-          <li><b>Choose a plan:</b> see how each plan works out for your files, side by side, and pick one.</li>
-          <li><b>Review matches:</b> every club gets a suggested speaker and month. Click a club to see why, or choose someone else.</li>
-          <li><b>Fix problems:</b> see which clubs have no speaker, and what to do about each.</li>
-          <li><b>Final plan:</b> fine-tune the priorities, watch the numbers change, and download an Excel workbook.</li></ol></div>
-        <div class="help-sec"><h3>The rules every match follows</h3><ul>
-          <li>The speaker and the club must both be free in at least one month.</li>
-          <li>The speaker must offer a talk or topic the club asked for.</li>
-          <li>Each club gets one speaker, and no one is booked for more events than they offered.</li></ul></div>
-        <div class="help-sec"><h3>How the Recommended plan chooses</h3><ol>
-          <li>Give as many clubs as possible a speaker.</li>
-          <li>Then give each club the talk it ranked highest.</li>
-          <li>Then avoid sending a club someone it heard in the last four years.</li>
-          <li>Then share talks across faculty, honour travel wishes, and pick the best overall fit.</li></ol>
-          <p class="small muted">Each goal counts for more than everything below it.</p></div>
-        <div class="help-sec"><h3>Common questions</h3><ul>
-          <li><b>Why does a club have no speaker?</b> Usually the club didn't send a request form, or the speakers it wanted were fully booked. Step 4 says which.</li>
-          <li><b>Can I change a match?</b> Yes. In Step 3, click the club and pick from “Other speakers who could do this.” Everything else adjusts.</li>
-          <li><b>Can I keep my settings for next year?</b> Yes. Use “Save my settings” on the Final plan page or in Settings, and load the file next time.</li>
-          <li><b>A column in our spreadsheet has a new name.</b> Small changes are handled automatically. If one can't be found, Step 1 asks you to pick it.</li>
-          <li><b>Are my files uploaded anywhere?</b> No. Everything happens in this browser window.</li></ul></div>
-      </div>
-      <div class="modal-f"><span></span><button class="btn primary" type="button" data-close>Got it</button></div>
-    </div>`);
-  }
-  $("#open-settings").onclick = openSettings;
-  $("#open-help").onclick = openHelp;
-  $("#go-home").onclick = () => go("home");
-
   // ======================================================== wiring
-  function wire(s) {
-    wireMap(s);
-    $$("[data-go]", s).forEach((b) => b.onclick = () => go(b.dataset.go));
-    $$("[data-view]", s).forEach((b) => b.onclick = () => { state.view = b.dataset.view; state.q = ""; render(); });
-    $$("[data-planview]", s).forEach((b) => b.onclick = () => { state.planView = b.dataset.planview; render(); });
-    $$("[data-issues]", s).forEach((b) => b.onclick = () => { state.issueView = b.dataset.issues; render(); });
-    $$("[data-restab]", s).forEach((b) => b.onclick = () => { state.resTab = b.dataset.restab; render(); });
-    $$("[data-pin]", s).forEach((b) => b.onclick = () => pin(b.dataset.pin, b.dataset.prof));
-    $$("input[name=plan]", s).forEach((r) => r.onchange = () => { state.opts.plan = r.value; rerun(); toast(`${Engine.MODES[r.value].label} plan chosen`); });
-    bindColumnPickers(s, state.columns);
-    // Final plan: every change re-runs at once.
-    const tp = $("#t-plan", s); if (tp) tp.onchange = () => { state.opts.plan = tp.value; rerun(); };
-    const tr = $("#t-preset", s); if (tr) tr.onchange = () => { if (tr.value) { state.opts.levels = presetLevels(tr.value); rerun(); } };
-    if (state.step === "results") {
-      $$("select[data-level]", s).forEach((x) => x.onchange = () => { state.opts.levels = Object.assign({}, state.opts.levels, { [x.dataset.level]: x.value }); const open = $$("details.tgroup", s).map((d) => d.open); rerun(); $$("details.tgroup").forEach((d, i) => { d.open = open[i]; }); });
-      const rs = $("#t-reset", s); if (rs) rs.onclick = () => { state.opts.levels = Object.assign({}, STANDARD_LEVELS); rerun(); toast("Back to standard settings"); };
-      const sv = $("#save-settings", s); if (sv) sv.onclick = () => saveSettings(state.opts.levels, state.columns);
-      const ld = $("#load-settings", s); if (ld) ld.onclick = () => $("#settings-input").click();
-    }
-    const keep = $("#keep", s);
-    if (keep) keep.onchange = () => { if (keep.checked) pin(keep.dataset.club, keep.dataset.prof); else { unpin(keep.dataset.club); toast("The matcher may change this pairing again"); } };
-    $$("tr[data-sel]", s).forEach((tr) => {
-      const pick = () => { state.sel = tr.dataset.sel; refreshDetail(clubDetail); };
-      tr.onclick = pick; tr.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } };
-    });
-    $$("tr[data-prof-sel]", s).forEach((tr) => {
-      const pick = () => { state.selProf = tr.dataset.profSel; render(); };
-      tr.onclick = pick; tr.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } };
-    });
-    const q = $("#q", s);
-    if (q) q.oninput = (e) => { state.q = e.target.value; const pos = e.target.selectionStart; render(); const nq = $("#q"); nq.focus(); nq.setSelectionRange(pos, pos); };
-    const drop = $("#drop", s);
-    if (drop) {
-      ["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
-      ["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
-      drop.addEventListener("drop", (e) => takeFiles([...e.dataTransfer.files]));
-      $("#choose", s).onclick = () => $("#file-input").click();
-    }
-    const us = $("#use-sample", s);
-    if (us) us.onclick = () => { state.files = { club: SAMPLE.club, prof: SAMPLE.prof, lecture: SAMPLE.lecture }; state.usingSample = true; state.uploadMsg = null; state.pins = []; state.columns = { club: {}, prof: {}, lecture: {} }; rerun(); toast("2026 files loaded"); };
-    const cf = $("#clear-files", s);
-    if (cf) cf.onclick = () => { state.files = { club: null, prof: null, lecture: null }; state.names = {}; state.usingSample = false; state.pins = []; state.uploadMsg = null; state.columns = { club: {}, prof: {}, lecture: {} }; rerun(); };
-    const x = $("#dl-xlsx", s); if (x) x.onclick = downloadXlsx;
-    const c = $("#dl-csv", s); if (c) c.onclick = () => save(`hesburgh_matches_${stamp()}.csv`, toCSV(matchRows()));
-    if (state.step === "results") checkDownloads();
+  function look(name) {
+    document.documentElement.dataset.look = name; store.set("look", name);
+    $$(".look [data-look]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.look === name)));
   }
+  $$(".look [data-look]").forEach((b) => b.onclick = () => look(b.dataset.look));
+  look(store.get("look", "navy") === "white" ? "white" : "navy");
+  $("#open-options").onclick = () => go("options");
 
-  function refreshDetail(fn) {
-    $$("tr[data-sel]").forEach((tr) => tr.setAttribute("aria-selected", String(tr.dataset.sel === state.sel)));
-    const d = $("#detail");
-    d.innerHTML = fn();
-    wire(d);
-    if (window.matchMedia("(max-width: 900px)").matches) d.scrollIntoView({ behavior: "smooth", block: "start" });
+  const chooseFiles = () => $("#file-input").click();
+  function clearFiles() {
+    state.files = { club: null, prof: null, lecture: null };
+    Object.assign(state, { names: {}, counts: {}, usingSample: false, pins: [], hand: {}, touched: [], uploadMsg: null, note: "", saved: "", columns: { club: {}, prof: {}, lecture: {} } });
   }
+  // Files just went in: straight on to the clubs without a speaker, or to the download if there are none.
+  function filesIn() {
+    rerun();
+    if (ready()) go(gapClubs().length ? "gaps" : "done");
+  }
+  function wire(s) {
+    const on = (q, fn) => { const x = $(q, s); if (x) x.onclick = fn; };
+    $$("[data-go]", s).forEach((b) => b.onclick = () => go(b.dataset.go));
+    $$("[data-choose]", s).forEach((b) => b.onclick = chooseFiles);
+    wireClubs(s);
+    $$("[data-book]", s).forEach((b) => b.onclick = () => choose(state.club, b.dataset.book));
+    on("#show-all", () => { const n = $$(".card", s).length; state.all = true; render(); $$("[data-book]", s)[n].focus({ preventScroll: true }); });
+    on("#undo", () => leaveEmpty(state.club));
+    on("#clear-files", () => { clearFiles(); rerun(); $("h1").focus({ preventScroll: true }); });
+    on("[data-sample]", () => { clearFiles(); state.files = { club: SAMPLE.club, prof: SAMPLE.prof, lecture: SAMPLE.lecture }; state.usingSample = true; filesIn(); });
+    on("#dl-xlsx", downloadXlsx);
+    on("#dl-csv", () => save(`hesburgh_matches_${stamp()}.csv`, toCSV(matchRows())));
+    on("#t-reset", () => { state.opts.levels = Object.assign({}, STANDARD_LEVELS); rerun(); toast("Back to standard"); });
+    on("#save-settings", () => saveSettings(state.opts.levels, state.columns));
+    on("#load-settings", () => $("#settings-input").click());
+    $$("details[data-sect]", s).forEach((d) => d.ontoggle = () => { state.sect = Object.assign(state.sect || {}, { [d.dataset.sect]: d.open }); });
+    $$("input[name=plan]", s).forEach((r) => r.onchange = () => { state.opts.plan = r.value; rerun(); $(`input[value="${r.value}"]`).focus({ preventScroll: true }); toast(ready() ? "The clubs are matched again" : "Saved"); });
+    const tr = $("#t-preset", s); if (tr) tr.onchange = () => { if (tr.value) { state.opts.levels = presetLevels(tr.value); rerun(); toast(ready() ? "The clubs are matched again" : "Saved"); } };
+    $$("input[data-level]", s).forEach((x) => {
+      x.oninput = () => slide(x);
+      x.onchange = () => { state.opts.levels = Object.assign({}, state.opts.levels, { [x.dataset.level]: LEVELS[+x.value] }); rerun(); $(`input[data-level="${x.dataset.level}"]`).focus({ preventScroll: true }); };
+    });
+    bindColumnPickers(s, state.columns);
+    const q = $("#q", s);
+    if (q) q.oninput = () => { state.q = q.value; $("#rows").innerHTML = allRows(); wireClubs($("#rows")); };
+    if (state.step === "done") checkDownloads();
+  }
+  function wireClubs(s) {
+    $$("[data-club]", s).forEach((b) => b.onclick = () => go("club", { club: b.dataset.club, from: state.step, all: false }));
+  }
+  // A spreadsheet can be dropped anywhere on the page while the files screen is up.
+  document.addEventListener("dragover", (e) => { e.preventDefault(); if (state.step === "files") $("#stage").classList.add("over"); });
+  document.addEventListener("dragleave", (e) => { if (!e.relatedTarget) $("#stage").classList.remove("over"); });
+  document.addEventListener("drop", (e) => { e.preventDefault(); $("#stage").classList.remove("over"); if (state.step === "files" && e.dataTransfer.files.length) takeFiles([...e.dataTransfer.files]); });
 
   // ======================================================== files
   const csvCell = (v) => { const s = v === null || v === undefined ? "" : String(v); return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
@@ -1413,32 +689,31 @@ const SAMPLE = /*SAMPLE*/;
   }
 
   async function takeFiles(list) {
-    const got = {}, unknown = [], failed = [];
+    if (state.usingSample) clearFiles();
+    const got = {}, unknown = [], failed = [], had = FILES.filter(([k]) => state.files[k]).length;
     for (const f of list) {
       try {
         const text = await readText(f);
         const kind = guessKind(text, f.name);
-        if (kind) { got[kind] = text; state.names[kind] = f.name; } else unknown.push(f.name);
+        if (kind) { got[kind] = text; state.names[kind] = f.name; state.counts[kind] = Engine.parseCSV(text).filter((row) => row.some((v) => String(v).trim())).length - 1; } else unknown.push(f.name);
       } catch (e) { failed.push(e.message); }
     }
     if (!Object.keys(got).length) {
       state.uploadMsg = failed.length ? failed.join(" ") : `We couldn't tell what ${unknown.join(", ") || "that file"} is. Make sure it's one of the three planning spreadsheets.`;
       render(); return;
     }
-    if (state.usingSample) { state.files = { club: null, prof: null, lecture: null }; state.usingSample = false; }
     Object.assign(state.files, got);
-    state.pins = [];
+    Object.assign(state, { pins: [], hand: {}, touched: [], note: "", saved: "" });
     state.uploadMsg = failed.length ? failed.join(" ") : unknown.length ? `Skipped ${unknown.join(", ")}: it isn't one of the three planning spreadsheets.` : null;
-    rerun();
-    const missing = FILES.filter(([k]) => !state.files[k]).map(([, n]) => n.toLowerCase());
-    toast(missing.length ? `Got it. Still needed: ${missing.join(" and ")}.` : ready() ? "All three files are in" : "Files added. One more step is shown at the top.");
+    // Replacing one file of a full set stays here, so the message and the Continue button are seen.
+    if (had === 3 || state.uploadMsg) rerun(); else filesIn();
   }
   $("#file-input").addEventListener("change", (e) => { takeFiles([...e.target.files]); e.target.value = ""; });
 
   // ======================================================== tables for saving
   function matchRows() {
     const r = R();
-    return r.plan.matches.map((m) => {
+    const rows = r.plan.matches.map((m) => {
       const { pair } = m, c = r.grid.clubs.indexOf(pair.club);
       const alts = r.grid.forClub(c).filter((p) => p.allowed && p.prof !== pair.prof).sort((a, b) => b.score - a.score).slice(0, 3);
       const row = {
@@ -1454,17 +729,30 @@ const SAMPLE = /*SAMPLE*/;
       if (pair.club.staff_pick) row["Team's pick"] = pair.club.staff_pick;
       return row;
     });
+    // Speakers staff chose for clubs the engine couldn't match: the talk and the month still have to be agreed.
+    for (const [id, name] of Object.entries(state.hand)) {
+      const club = clubById(id), prof = profNamed(name);
+      rows.push({
+        "Club": club.name, "Club ID": club.id, "Region": club.region, "Size": club.size, "Engagement": club.engagement ?? "",
+        "Speaker": prof.name, "Title": titleOf(prof), "Suggested month": "Ask the club", "Months that work": `Speaker is free ${monthsText(prof.months)}`,
+        "Talk": "Ask the club", "Club's choice": "", "Topic": "", "Format": "", "Why": `Chosen by you. ${SHORT[gapOf(id).reason] || gapOf(id).reason}.`,
+        "Repeat speaker": r.grid.at(r.grid.clubs.indexOf(club), profIndex(prof)).repeat ? "Yes" : "", "Chosen by you": "Yes",
+        "Speaker's events": `${eventsOf(prof) + handOf(prof)} of ${prof.max_events}`, "Match score": "", "Backup 1": "", "Backup 2": "", "Backup 3": "",
+      });
+    }
+    for (const row of rows) if (state.hand && Object.keys(state.hand).length) { const p = profNamed(row.Speaker); row["Speaker's events"] = `${eventsOf(p) + handOf(p)} of ${p.max_events}`; }
+    return rows;
   }
   function unmatchedRows() {
-    return R().plan.unmatched.map((u) => {
+    return R().plan.unmatched.filter((u) => !state.hand[u.club.id]).map((u) => {
       const row = { "Club": u.club.name, "Club ID": u.club.id, "Region": u.club.region, "Problem": (PROBLEMS[u.reason] || [u.reason])[0], "What to do": ((PROBLEMS[u.reason] || [, []])[1]).join(" ") };
       for (let i = 0; i < 3; i++) { const s = u.suggestions[i]; row[`Try ${i + 1}`] = s ? s[0] : ""; row[`Try ${i + 1} note`] = s ? s[1].replace(/^still free: |^near miss: /, "") : ""; }
       return row;
     });
   }
   function facultyRows() {
-    return profRows().map((x) => ({ "Speaker": x.prof.name, "Title": titleOf(x.prof), "Events booked": x.n, "Events offered": x.prof.max_events, "Status": x.status,
-      "Clubs": x.booked.map((m) => `${m.pair.club.name}${m.suggested_month ? ` (${m.suggested_month})` : ""}`).join("; "),
+    return profRows().map((x) => ({ "Speaker": x.prof.name, "Title": titleOf(x.prof), "Events booked": x.n + handOf(x.prof), "Events offered": x.prof.max_events, "Status": handOf(x.prof) ? (hasRoom(x.prof) ? "Has room" : "Full") : x.status,
+      "Clubs": x.booked.map((m) => `${m.pair.club.name}${m.suggested_month ? ` (${m.suggested_month})` : ""}`).concat(Object.keys(state.hand).filter((id) => state.hand[id] === x.prof.name).map((id) => `${clubById(id).name} (chosen by you)`)).join("; "),
       "Free months": x.prof.months.length === 12 ? "All year" : x.prof.months.join(", "), "Travel wishes": x.prof.travel_wishes }));
   }
   function comparisonRows() {
@@ -1480,10 +768,14 @@ const SAMPLE = /*SAMPLE*/;
       try { downloads = window.claude && window.claude.use ? await window.claude.use("downloads") : null; } catch (e) { downloads = null; }
     }
     const ok = !!downloads || typeof window.claude === "undefined";
-    const x = $("#dl-xlsx"), c = $("#dl-csv"), n = $("#dl-note");
-    if (x) x.disabled = !ok || typeof ExcelJS === "undefined";
-    if (c) c.disabled = !ok;
-    if (n) n.hidden = ok;
+    const x = $("#dl-xlsx"), n = $("#dl-note"), lib = typeof ExcelJS !== "undefined";
+    if (x) x.disabled = !ok || !lib;
+    if (n && !ok) n.textContent = "Saving files isn't available in this view. Open the page in your browser to download.";
+    else if (n && !lib) n.textContent = "The Excel part of this page didn't load. Check your internet connection and reload, or download the matches as CSV under Options.";
+  }
+  function savedAs(filename) {
+    if (/xlsx$/.test(filename) && $("#dl-note")) $("#dl-note").textContent = state.saved = `Saved as ${filename}, in your downloads folder.`;
+    else toast(`Saved ${filename}`);
   }
   const stamp = () => new Date().toISOString().slice(0, 10);
   async function save(filename, data) {
@@ -1496,10 +788,10 @@ const SAMPLE = /*SAMPLE*/;
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click();
       setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-      toast("Saved " + filename);
+      savedAs(filename);
       return;
     }
-    try { await downloads.save({ filename, data }); toast("Saved " + filename); }
+    try { await downloads.save({ filename, data }); savedAs(filename); }
     catch (e) {
       if (e && e.code === "declined") return;
       toast(e && e.code === "rate_limited" ? "A save is already waiting for you to confirm" : "Saving isn't available here");
@@ -1526,10 +818,12 @@ const SAMPLE = /*SAMPLE*/;
       for (const [k, v] of pairs) { sum.getCell(r, 1).value = k; sum.getCell(r, 1).font = { bold: true }; sum.getCell(r, 2).value = v; sum.getCell(r, 2).alignment = { wrapText: true }; r++; }
       r++;
     };
-    block("Results", Object.entries(L).filter(([k]) => k in plan.summary).map(([k, label]) => [label, plan.summary[k]]));
+    const mine = Object.keys(state.hand).length, own = { clubs_matched: withSpeaker(), clubs_unmatched: without() };
+    block("Results", Object.entries(L).filter(([k]) => k in plan.summary).map(([k, label]) => [label, mine && k in own ? own[k] : plan.summary[k]])
+      .concat(mine ? [["Speakers you chose for clubs that couldn't be matched", `${mine} (counted above; the other results are for the ${plan.matches.length} matched clubs)`]] : []));
     const settings = [["Plan", `${plan.label}: ${BLURB[plan.key] || plan.description}`], ["Quick setting", matchingPreset(state.opts.levels) || "Custom"],
       ...Object.entries(PRIORITY).map(([k, p]) => [p[1], state.opts.levels[k]]),
-      ["Speakers chosen by you", state.pins.map(([c, p]) => `${(R().grid.clubs.find((x) => x.id === c) || {}).name || c} → ${p}`).join("; ") || "None"]];
+      ["Speakers chosen by you", state.pins.map(([c, p]) => `${(R().grid.clubs.find((x) => x.id === c) || {}).name || c} → ${p}`).concat(Object.entries(state.hand).map(([c, p]) => `${clubById(c).name} → ${p}`)).join("; ") || "None"]];
     const sheets = [["Matches", matchRows()], ["Needs attention", unmatchedRows()], ["Faculty", facultyRows()], ["Plan comparison", comparisonRows()], ["Data check", issueRows()],
       ["Settings used", settings.map(([k, v]) => ({ "Setting": k, "Value": v }))]];
     const wide = new Set(["Talk", "Why", "What to do", "Clubs", "Note", "Months that work", "Free months", "Travel wishes", "Topic", "Try 1 note", "Try 2 note", "Try 3 note", "Value"]);
@@ -1559,7 +853,7 @@ const SAMPLE = /*SAMPLE*/;
       ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: cols.length } };
     }
     const buf = await wb.xlsx.writeBuffer();
-    save(`hesburgh_matches_${stamp()}.xlsx`, new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+    await save(`hesburgh_matches_${stamp()}.xlsx`, new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
   }
 
   render();
