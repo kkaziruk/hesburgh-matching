@@ -1,10 +1,10 @@
-![Hesburgh Lecture Matching: matches professors with alumni clubs](docs/header.png)
+[![Hesburgh Lecture Matching: matches professors with alumni clubs](docs/header.png)](https://kkaziruk.github.io/hesburgh-matching/)
 
 # Hesburgh Lecture Matching
 
-This is the tool I built to match Notre Dame professors with the alumni clubs that want them to speak. Clubs rank the lectures they want, professors say when and how often they can travel, and it finds the set of matches that scores highest overall.
-
 **[Open the matcher](https://kkaziruk.github.io/hesburgh-matching/)** in a browser. Files are read on your own computer and never uploaded.
+
+This is the tool I built to match Notre Dame professors with the alumni clubs that want them to speak. Clubs rank the lectures they want, professors say when and how often they can travel, and it finds the set of matches that scores highest overall.
 
 ![The finished plan for an invented season, with talks mapped by state](ui/preview.png)
 
