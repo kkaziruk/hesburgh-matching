@@ -6,7 +6,7 @@ An exact optimizer for a constrained assignment problem: which of 41 professors 
 
 **[Open the matcher](https://kkaziruk.github.io/hesburgh-matching/)** in a browser. Files are read on your own computer and never uploaded.
 
-![Four views of the staff app](ui/preview.png)
+![The finished plan for an invented season, with talks mapped by state](ui/preview.png)
 
 Built by Kaza-Zack Kazirukanyo for the Notre Dame Alumni Association, whose staff have tested it. It started as a Data Structures project, which is kept in [`legacy/`](legacy).
 
@@ -23,7 +23,7 @@ $$
 \qquad
 \sum_{c} x_{cpk} \le 1 \quad \forall p,\ k \le m_p
 \qquad
-x_{cpk} \in \{0,1\}
+x_{cpk} \in \lbrace 0,1 \rbrace
 $$
 
 - $v_{cp}$ is the value of sending professor $p$ to club $c$: how highly the club ranked the lecture, how well the topics fit, the professor's travel wishes, and a penalty if the club has already hosted them.
