@@ -5,3 +5,4 @@ OUTPUTS/
 __pycache__/
 *.pyc
 .DS_Store
+!examples/*.csv

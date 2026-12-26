@@ -1,8 +1,45 @@
 # Hesburgh Lecture matching
 
-This pairs Notre Dame faculty with alumni clubs for the Hesburgh Lecture series.
-It reads three spreadsheet exports, then builds several complete plans side by
-side, each tuned for a different goal, so staff can choose one.
+Every year Notre Dame's Alumni Association sends faculty to speak at alumni clubs. Clubs rank the lectures they want and say which months they are free. Professors say what they will speak on, when, how often and where they would like to go. This program turns three messy spreadsheets into several complete schedules, side by side, and explains every match.
+
+**[Open the matcher](https://kkaziruk.github.io/hesburgh-matching/)** in a browser. Files are read on your own computer and never uploaded.
+
+![Four views of the staff app](ui/preview.png)
+
+Built by Zack Kazirukanyo with the Notre Dame Alumni Association. It started as a Data Structures project, which is kept in [`legacy/`](legacy). Claude wrote much of the current engine and pages under Zack's direction.
+
+## What makes it hard
+
+**The obvious method is not the best one.** The first version was greedy: take the strongest match, remove both sides, repeat. An early choice can block two better ones later. The current [solver](engine/solver.py) is an exact Hungarian algorithm in plain Python. It gives each professor one seat per event they offered, so a second or third event can cost more than the first. The tests compare it with brute force.
+
+**"Best" is a choice.** Serving the most clubs, honoring first choices and spreading the work across faculty pull against each other. Rather than hide that in one score, the engine builds a plan for each goal and shows what each one gives up.
+
+**Real spreadsheets are broken.** Names are misspelled, columns are renamed, and apostrophes come in two shapes. The loader repairs what it can and reports every repair.
+
+**Two engines, one answer.** Staff needed a page with nothing to install, so the engine also exists in JavaScript. A [parity check](web/parity_check.js) runs both and fails if any plan, score or reason differs.
+
+## Results on the 2026 season
+
+| Of 52 clubs | First version, greedy | Recommended plan |
+|---|---|---|
+| Given a speaker | 40 | 40 |
+| Got their first-choice lecture | 23 | **31** |
+| Got a lecture they asked for | 38 | **40** |
+| Sent a speaker they had already hosted | 1 | **0** |
+| Matches that suit the professor's travel wishes | **9** | 7 |
+
+The other 12 clubs sent in no request. Details are in [`engine/RESULTS.md`](engine/RESULTS.md).
+
+## Try it
+
+```
+pip install pandas
+make demo      # builds every plan for an invented season
+make test      # 29 checks
+make parity    # Python and JavaScript must agree
+```
+
+The season in [`examples/`](examples) is made up. The real files hold personal details and are not in this repository.
 
 ## For staff: the Hesburgh Lecture Matcher
 
@@ -36,12 +73,11 @@ do?" note, plus the spreadsheet column picker.
 The page is `web/index.html`; `make page` also copies it to `docs/index.html`, which GitHub Pages serves (Settings → Pages → Deploy from branch → main, /docs). Files are read inside the browser and never uploaded,
 and the page contains no club or faculty data. The JavaScript in `web/engine.js` is a
 line-by-line copy of the Python engine below; `node web/parity_check.js` confirms
-both give identical plans on the real files.
+both give identical plans.
 
-## Run it
+## Run it on real files
 
 ```
-pip install pandas
 make match                       # or: python3 -m engine
 ```
 
@@ -159,5 +195,7 @@ No dial can break the hard rules. The old names (`size_weight`, `eng_weight`,
 |---|---|
 | `engine/` | the matching engine ([how it works](engine/README.md), [API for other code](engine/API.md)) |
 | `ui/` | the staff web app |
-| `analysis/` | the code review that started the rewrite |
+| `examples/` | an invented season, and the script that makes it |
+| `web/`, `docs/` | the matcher page, and the copy GitHub Pages serves |
+| `und/` | a second matcher, for UND Celebration speakers |
 | `legacy/` | the original scripts, kept for reference |

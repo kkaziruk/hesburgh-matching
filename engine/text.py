@@ -30,7 +30,7 @@ def tidy(s: str | None) -> str:
 
 
 def name_key(name: str | None) -> str:
-    """'Fr. [name removed], C.S.C.' and '[name removed]' -> '[name removed]'."""
+    """'Fr. John Example, C.S.C.' and 'john example csc' -> 'john example'."""
     s = clean(name)
     s = re.sub(r"\b(fr|father|rev|dr|sr|br)\.?\s+", "", s)
     s = re.sub(r",?\s*c\.?\s*s\.?\s*c\.?$", "", s)
@@ -47,7 +47,7 @@ def name_similarity(a: str, b: str) -> float:
 
 
 def same_person(a: str, b: str, threshold: float = 0.85) -> bool:
-    """Tolerates one or two typos: '[name removed]' is '[name removed]'."""
+    """Tolerates one or two typos: 'Jon Smtih' is 'Jon Smith'."""
     return name_similarity(a, b) >= threshold
 
 

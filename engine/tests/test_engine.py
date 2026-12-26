@@ -14,7 +14,8 @@ from engine.text import parse_months, split_request, clean
 from engine.solver import best_assignment
 
 ROOT = Path(__file__).resolve().parents[2]
-FILES = [ROOT / "club_info.csv", ROOT / "prof_info.csv", ROOT / "lecture_info.csv"]
+SAMPLE = ROOT / "examples"      # an invented season, see examples/make_sample.py
+FILES = [SAMPLE / "club_info.csv", SAMPLE / "prof_info.csv", SAMPLE / "lecture_info.csv"]
 
 
 class TestParsing(unittest.TestCase):
@@ -40,7 +41,7 @@ class TestParsing(unittest.TestCase):
         self.assertEqual(clean("Can’t"), clean("Can't"))
 
 
-class TestRealData(unittest.TestCase):
+class TestSampleSeason(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.data = load_inputs(*FILES)
@@ -48,18 +49,19 @@ class TestRealData(unittest.TestCase):
 
     def test_first_professor_kept_and_everyone_has_lectures(self):
         names = [p.name for p in self.data.profs]
-        self.assertIn("[name removed]", names)
+        with open(FILES[1], encoding="utf-8") as f:
+            self.assertEqual(names[0], next(csv.DictReader(f))["Recipient Full Name"])
         self.assertEqual(len(names), 41)
         self.assertTrue(all(p.lectures for p in self.data.profs))
 
     def test_name_typos_reported(self):
         fixed = {i["subject"] for i in data_issues(self.data) if i["kind"] == "name_mismatch"}
-        self.assertTrue({"[name removed]", "[name removed]", "[name removed]", "[name removed]"} <= fixed)
+        self.assertEqual(fixed, {self.data.profs[0].name})     # the one name the sample misspells
 
     def test_curly_apostrophe_lecture_credit(self):
-        akron = self.plans["best_fit"].matches.set_index("club").loc["Akron"]
-        self.assertEqual(akron["professor"], "[name removed]")
-        self.assertIn("Large Language Models", akron["shared_lectures"])
+        # Clubs type "Can't", the catalog says "Can’t". No request may be reported as unknown.
+        self.assertTrue(any("Can't" in r.title for c in self.data.clubs for r in c.requests))
+        self.assertFalse([i for i in data_issues(self.data) if i["kind"] == "lecture_not_found"])
 
     def test_hard_rules_every_mode(self):
         caps = {p.name: p.max_events for p in self.data.profs}

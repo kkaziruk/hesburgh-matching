@@ -5,45 +5,45 @@ from greedy_match import precompute_matches, greedy_matching
 from parse_csv import load_clubs_from_csv, load_profs_from_csv
 
 class TestMatching(unittest.TestCase):
-    def test_realistic_akron_[name removed]_match(self):
-        """Test actual Akron club matched with [name removed]"""
+    def test_realistic_akron_one_match(self):
+        """Test actual Akron club matched with Professor One"""
         prof = Professor(
-            name="[name removed]",
+            name="Professor One",
             title="Associate Professor",
             months_available=["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
             lectures_by_theme={
-                "AI & Emerging Tech": ["What Large Language Models Can and Can't Do"]
+                "AI & Emerging Tech": ["What Computers Can Do"]
             },
             talk_formats=["Lecture with Q&A"],
             max_events=2
         )
         club = Club(
-            id_no="CCG0036010",
+            id_no="C001",
             name="Akron",
             size="B",
             region="South",
             engagement_score=300,
             months_available=["January", "February", "March"],
             talk_formats=["Lecture with Q&A"],
-            past_speakers=["[name removed]", "[name removed]", "[name removed]", "[name removed]"],
+            past_speakers=["Professor Five"],
             requested_themes=["AI & Emerging Tech"],
-            requested_lectures=["What Large Language Models Can and Can't Do"]
+            requested_lectures=["What Computers Can Do"]
         )
         match = Match(club, prof)
-        self.assertGreater(match.score, 15, f"Akron-[name removed] should be strong match, got {match.score:.1f}")
+        self.assertGreater(match.score, 15, f"Akron-One should be strong match, got {match.score:.1f}")
         self.assertIn("AI & Emerging Tech", match.shared_themes)
         self.assertGreater(len(match.shared_lectures), 0)
         self.assertEqual(len(match.shared_months), 3)
-        print(f"✓ Akron-[name removed] match works (score: {match.score:.1f})")
+        print(f"✓ Akron-One match works (score: {match.score:.1f})")
 
-    def test_realistic_atlanta_[name removed]_nomatch(self):
-        """Test that [name removed] has 0 viable matches (as shown in your output)"""
+    def test_realistic_atlanta_two_nomatch(self):
+        """Test that Professor Two has 0 viable matches (as shown in your output)"""
         prof = Professor(
-            name="[name removed]",
+            name="Professor Two",
             title="Professor",
             months_available=["January", "February"],
             lectures_by_theme={
-                "Current Times & Social Issues": ["Where Notre Dame Meets the World"]
+                "Current Times & Social Issues": ["Borders and Rivers"]
             },
             talk_formats=["Lecture with Q&A"],
             max_events=1
@@ -62,23 +62,23 @@ class TestMatching(unittest.TestCase):
         )
         match = Match(club, prof)
         self.assertEqual(match.score, 0, "No month overlap should be dealbreaker")
-        print("✓ [name removed] no-match scenario works")
+        print("✓ Two no-match scenario works")
 
     def test_combined_lecture_format(self):
         """Test that lectures match the Combined format from lecture_info.csv"""
         prof = Professor(
-            name="[name removed]",
+            name="Professor Three",
             title="Professor of the Practice",
             months_available=["January", "February", "April", "November"],
             lectures_by_theme={
-                "Arts & Culture": ["20th Century Educational Philosophy"],
-                "Current Times & Social Issues": ["Civic Engagement of Youth and Young Adults"]
+                "Arts & Culture": ["Reading Old Maps"],
+                "Current Times & Social Issues": ["Who Counts the Votes"]
             },
             talk_formats=["Lecture with Q&A"],
             max_events=2
         )
         club = Club(
-            id_no="CCG0039060",
+            id_no="C001",
             name="Pittsburgh",
             size="AA",
             region="Illinois",
@@ -87,29 +87,29 @@ class TestMatching(unittest.TestCase):
             talk_formats=["Lecture with Q&A"],
             past_speakers=[],
             requested_themes=["Arts & Culture"],
-            requested_lectures=["20th Century Educational Philosophy"]
+            requested_lectures=["Reading Old Maps"]
         )
         match = Match(club, prof)
-        self.assertGreater(match.score, 15, f"Pittsburgh-[name removed] should be strong, got {match.score:.1f}")
-        print(f"✓ Pittsburgh-[name removed] match works (score: {match.score:.1f})")
+        self.assertGreater(match.score, 15, f"Pittsburgh-Three should be strong, got {match.score:.1f}")
+        print(f"✓ Pittsburgh-Three match works (score: {match.score:.1f})")
 
-    def test_martijn_[name removed]_san_francisco(self):
+    def test_four_san_francisco(self):
         """Test the top match from your actual output"""
         prof = Professor(
-            name="[name removed]",
-            title="[name removed] Dean of the Mendoza College of Business",
+            name="Professor Four",
+            title="Dean of the Sample College",
             months_available=["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
             lectures_by_theme={
                 "Business & Economics": [
-                    "Grow the Good in Business in Light of Catholic Social Thought",
-                    "Active Management of Investment Funds"
+                    "The Price of Water",
+                    "Markets Without Money"
                 ]
             },
             talk_formats=["Lecture with Q&A", "Fireside chat with moderator"],
             max_events=2
         )
         club = Club(
-            id_no="CCG0005070",
+            id_no="C001",
             name="San Francisco",
             size="AA",
             region="Midwest",
@@ -118,13 +118,13 @@ class TestMatching(unittest.TestCase):
             talk_formats=["Lecture with Q&A", "Fireside chat with moderator", "Panel discussion with other (local) experts/faculty"],
             past_speakers=[],
             requested_themes=["Business & Economics"],
-            requested_lectures=["Grow the Good in Business in Light of Catholic Social Thought"]
+            requested_lectures=["The Price of Water"]
         )
         match = Match(club, prof)
         self.assertGreater(match.score, 40, f"Top match should score high, got {match.score:.1f}")
         self.assertGreater(len(match.shared_lectures), 0)
         self.assertEqual(len(match.shared_months), 12)
-        print(f"✓ San Francisco-[name removed] top match works (score: {match.score:.1f})")
+        print(f"✓ San Francisco-Four top match works (score: {match.score:.1f})")
 
     def test_size_weights(self):
         """Test size weight distribution"""
@@ -208,34 +208,6 @@ class TestMatching(unittest.TestCase):
             print(f"✓ Integration test passed: {len(result)} matches from {len(professors)} professors and {len(clubs)} clubs")
         except FileNotFoundError as e:
             print(f"⚠ Skipping integration test (CSV files not found): {e}")
-
-    def test_against_known_results(self):
-        """Verify algorithm produces expected results from actual CSV data"""
-        try:
-            clubs = load_clubs_from_csv("club_info.csv")
-            professors = load_profs_from_csv("prof_info.csv", "lecture_info.csv")
-            all_matches = precompute_matches(professors, clubs)
-            greedy_result = greedy_matching(all_matches)
-            self.assertEqual(len(greedy_result), 34, f"Expected 34 matches, got {len(greedy_result)}")
-            total_score = sum(m.score for m in greedy_result)
-            self.assertGreater(total_score, 751)
-            self.assertLess(total_score, 754)
-            sf_[name removed] = [m for m in greedy_result 
-                          if m.club.name == "San Francisco" and m.prof.name == "[name removed]"]
-            self.assertEqual(len(sf_[name removed]), 1, "Should match San Francisco with [name removed]")
-            self.assertGreater(sf_[name removed][0].score, 43)
-            self.assertLess(sf_[name removed][0].score, 45)
-            sjv_garnett = [m for m in greedy_result
-                           if m.club.name == "St. Joseph Valley" and m.prof.name == "[name removed]"]
-            self.assertEqual(len(sjv_garnett), 1, "Should match St. Joseph Valley with [name removed]")
-            self.assertGreater(sjv_garnett[0].score, 42)
-            self.assertLess(sjv_garnett[0].score, 44)
-            phx_hfc = [m for m in greedy_result
-                       if m.club.name == "Phoenix" and m.prof.name == "[name removed]"]
-            self.assertEqual(len(phx_hfc), 1, "Should match Phoenix with [name removed]")
-            print(f"✓ Results match known output (34 matches, score 752.4)")
-        except FileNotFoundError as e:
-            print(f"⚠ Skipping known results test (CSV files not found): {e}")
 
 if __name__ == "__main__":
     unittest.main()

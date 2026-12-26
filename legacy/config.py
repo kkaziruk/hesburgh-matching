@@ -1,6 +1,7 @@
 from pathlib import Path
 
-AA_ROOT = Path("/Users/zackkazirukanyo/Library/CloudStorage/[name removed]/Shared drives/Alumni All Staff/Alumni Education/Hesburgh Lecture Automated Matching")
+# Point this at the folder that holds INPUTS/ and OUTPUTS/.
+AA_ROOT = Path(".")
 
 INPUTS = AA_ROOT / "INPUTS"
 OUTPUTS = AA_ROOT / "OUTPUTS"
