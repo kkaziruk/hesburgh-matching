@@ -1,8 +1,8 @@
-![Hesburgh Lecture Matching: exact constrained assignment of 41 professors to 52 clubs](docs/header.png)
+![Hesburgh Lecture Matching: matches professors with alumni clubs](docs/header.png)
 
 # Hesburgh Lecture Matching
 
-An exact optimizer for a constrained assignment problem: which of 41 professors should speak at which of 52 Notre Dame alumni clubs, when each club ranks the lectures it wants, each professor limits how often, when and where they will travel, and every assignment changes what is left for everyone else.
+This is the tool I built to match Notre Dame professors with the alumni clubs that want them to speak. Clubs rank the lectures they want, professors say when and how often they can travel, and it finds the set of matches that scores highest overall.
 
 **[Open the matcher](https://kkaziruk.github.io/hesburgh-matching/)** in a browser. Files are read on your own computer and never uploaded.
 
