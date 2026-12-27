@@ -819,24 +819,28 @@
   };
 
   /** Each club's professor index (or null). pins = [[clubId, profName]] booked first. */
-  function choose(modeKey, grid, ctx, pins, notes) {
+  // A pin written [clubId, profName, true] is insisted on: if the rules refuse it, it still uses up one of the professor's
+  // events and takes the club out of the matching. Those pairs go into `held`, and everything else is solved around them.
+  function choose(modeKey, grid, ctx, pins, notes, held) {
     const mode = MODES[modeKey];
     const nC = grid.clubs.length, nP = grid.profs.length;
-    const fixed = new Array(nC).fill(null), used = new Array(nP).fill(0);
-    for (const [clubId, profName] of pins || []) {
+    const fixed = new Array(nC).fill(null), used = new Array(nP).fill(0), out = new Set(), refused = [];
+    for (const [clubId, profName, insist] of pins || []) {
       const c = grid.clubs.findIndex((x) => x.id === clubId);
       const p = grid.profs.findIndex((x) => x.name === profName);
       if (c < 0 || p < 0) continue;
+      if (insist && (!grid.at(c, p).allowed || used[p] >= grid.profs[p].max_events)) { refused.push([c, p]); continue; }
       if (!grid.at(c, p).allowed) { if (notes) notes.push(`${profName} can't be booked for ${grid.clubs[c].name}: no shared month and topic.`); continue; }
       if (fixed[c] !== null || used[p] >= grid.profs[p].max_events) { if (notes) notes.push(`${profName} couldn't also be booked for ${grid.clubs[c].name}: all their events are taken.`); continue; }
       fixed[c] = p; used[p]++;
     }
+    for (const [c, p] of refused) if (fixed[c] === null && !out.has(c)) { out.add(c); used[p]++; if (held) held.push([c, p]); }
     const worth = (c, p) => {
-      if (fixed[c] !== null) return null;
+      if (fixed[c] !== null || out.has(c)) return null;
       const pair = grid.at(c, p);
       return pair.allowed ? mode.worth(pair, ctx) : null;
     };
-    const capacity = grid.profs.map((prof, p) => prof.max_events - used[p]);
+    const capacity = grid.profs.map((prof, p) => Math.max(0, prof.max_events - used[p]));
     let chosen;
     if (mode.method === "greedy") chosen = greedyAssignment(nC, capacity, worth);
     else chosen = bestAssignment(nC, capacity, worth, mode.seatCost ? (p, k) => mode.seatCost(k, ctx) : null, used);
@@ -940,8 +944,8 @@
   const byClubName = (a, b) => (a.club.name < b.club.name ? -1 : a.club.name > b.club.name ? 1 : 0);
 
   function buildPlan(modeKey, grid, ctx, pins) {
-    const mode = MODES[modeKey], pinNotes = [];
-    const choice = choose(modeKey, grid, ctx, pins, pinNotes);
+    const mode = MODES[modeKey], pinNotes = [], held = [];
+    const choice = choose(modeKey, grid, ctx, pins, pinNotes, held);
     const made = [], events = {};
     choice.forEach((p, c) => { if (p !== null) { made.push(grid.at(c, p)); events[p] = (events[p] || 0) + 1; } });
     const [months, clashes] = suggestMonths(made);
@@ -950,15 +954,17 @@
       pair, suggested_month: months.get(pair), prof_events: events[grid.profs.indexOf(pair.prof)],
       pinned: pinSet.has(pair.club.id + "\u0000" + pair.prof.name),
     })).sort((a, b) => byClubName(a.pair, b.pair));
-    const unmatched = [];
+    const unmatched = [], load = Object.assign({}, events);
+    for (const [, p] of held) load[p] = (load[p] || 0) + 1;
     choice.forEach((p, c) => {
       if (p !== null) return;
-      const [reason, suggestions] = explainUnmatched(c, grid, events);
+      const [reason, suggestions] = explainUnmatched(c, grid, load);
       unmatched.push({ club: grid.clubs[c], reason, suggestions });
     });
     unmatched.sort((a, b) => (a.club.name < b.club.name ? -1 : a.club.name > b.club.name ? 1 : 0));
     return { key: modeKey, label: mode.label, description: mode.description, matches, unmatched, events, choice,
-      summary: summarize(made, grid, events, clashes), pin_notes: pinNotes };
+      summary: summarize(made, grid, events, clashes), pin_notes: pinNotes,
+      held: held.map(([c, p]) => [grid.clubs[c].id, grid.profs[p].name]) };
   }
 
   /** Score every pair once, then build each requested plan. */
