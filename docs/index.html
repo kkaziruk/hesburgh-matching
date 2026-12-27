@@ -29,7 +29,7 @@ html, body { margin: 0; height: 100%; }
 body { background: var(--bg); color: var(--text); font: 400 19px/1.45 Figtree, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
 .app { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); }
 .bar { display: flex; justify-content: space-between; align-items: center; gap: 8px 24px; font-size: 16px; color: var(--text-2);
-  width: 100%; max-width: 1156px; margin: 0 auto; padding: 20px 28px; } .bar .t { padding: 0; } .bar span { display: flex; gap: 28px; }
+  width: 100%; max-width: 1156px; margin: 0 auto; padding: 20px 28px; } .bar .t { padding: 0; } .bar span { display: flex; gap: 28px; } footer span { margin-left: auto; }
 .bar .name { font-weight: 600; color: var(--text); }
 main { flex: 1; width: 100%; max-width: 1156px; margin: 0 auto; padding: clamp(20px, 9vh, 104px) 28px 40px; }
 main.mid { padding-top: clamp(40px, 17vh, 190px); }
@@ -83,7 +83,7 @@ h1:focus-visible { outline: none; }
 main.full { display: flex; flex-direction: column; min-height: 0; padding-top: clamp(8px, 3.5vh, 44px); padding-bottom: 10px; }
 main.wide { padding-top: clamp(8px, 3.5vh, 44px); }
 main.full > .grid { flex: 1; margin-top: clamp(18px, 4vh, 40px); }
-.end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 14px 0; }
+main.full > .grid + .end { margin-top: 18px; } .end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 14px 0; }
 .res-h { display: flex; justify-content: space-between; align-items: center; gap: 14px 40px; } .res-h .b { flex: none; padding: 13px 24px; } .res-t { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 28px; }
 .links { display: flex; flex-wrap: wrap; gap: 4px 24px; color: var(--text-2); font-size: 18px; }
 .dl { flex: none; text-align: right; position: relative; } .saved { color: var(--text-2); font-size: 16px; position: absolute; right: 0; top: calc(100% + 7px); white-space: nowrap; }
@@ -1460,11 +1460,13 @@ const SAMPLE_NAME = "a made-up season";
   const PAGE = {};
   function fit(box, items, rowH, draw, key, minW) {
     if (!box) return;
+    box.style.flex = "";
     const cols = Math.max(1, Math.floor(box.clientWidth / minW)), room = Math.max(4, Math.floor((box.clientHeight - 1) / rowH)), rows = Math.min(room, Math.max(1, Math.ceil(items.length / cols))), per = cols * rows, last = Math.max(0, Math.ceil(items.length / per) - 1);
     const at = PAGE[key] = Math.min(PAGE[key] || 0, last), part = items.slice(at * per, at * per + per);
     box.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
     box.style.gridTemplateRows = `repeat(${Math.min(rows, part.length)}, ${part.length > per - rows && !PHONE() ? `minmax(${rowH}px, ${rowH + 8}px)` : `${rowH}px`})`;
     box.innerHTML = part.map(draw).join("");
+    if (!last && key === "gaps") box.style.flex = "none"; // the button sits right under a short list
     const nav = $(`[data-pager="${key}"]`);
     nav.innerHTML = last ? `<button type="button" class="b g sm" data-turn="-1" ${at ? "" : "disabled"} aria-label="Previous page">‹</button><span class="q">${at * per + 1} to ${at * per + part.length} of ${items.length}</span><button type="button" class="b g sm" data-turn="1" ${at < last ? "" : "disabled"} aria-label="Next page">›</button>` : "";
     $$("[data-turn]", nav).forEach((b) => b.onclick = () => { PAGE[key] = at + Number(b.dataset.turn); if (key === "group") renderDrawer(); else fill(); const again = $(`[data-pager="${key}"] [data-turn="${b.dataset.turn}"]`); if (again && !again.disabled) again.focus(); });
