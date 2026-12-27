@@ -14,7 +14,7 @@
 }
 :root[data-look="white"] {
   --bg: #ffffff; --text: #0c2340; --text-2: #55617a; --line: #d5dce6; --edge: #7b8aa3; --hover: #f1f4f8;
-  --btn: #0c2340; --on-btn: #ffffff; --btn-hover: #1c3d68; --bad: #a8321b; --mark: #c99700; --panel: #ffffff; --on-mark: #0c2340; --m0: #edf1f6; --m1: #b9c8dc; --m2: #7f9bc0; --m3: #44689a; --m4: #0c2340;
+  --btn: #0c2340; --on-btn: #ffffff; --btn-hover: #1c3d68; --bad: #a8321b; --mark: #c99700; --panel: #ffffff; --on-mark: #0c2340; --m0: #e2e8f0; --m1: #b9c8dc; --m2: #7f9bc0; --m3: #44689a; --m4: #0c2340;
   --title: 600 46px/1.1 Figtree, system-ui, sans-serif; --title-gap: -.02em; color-scheme: light;
 }
 *, *::before, *::after { box-sizing: border-box; margin: 0; }
@@ -358,7 +358,7 @@ const SAMPLE_NAME = /*SAMPLE_NAME*/;
 
   // Books a speaker for a club. Taking someone who is already booked can move another club, so say which.
   function choose(id, name) {
-    const before = new Map(R().grid.clubs.map((c) => [c.id, speakerName(c.id)])), grid = R().grid;
+    const before = new Map(R().grid.clubs.map((c) => [c.id, speakerName(c.id)])), grid = R().grid, was = speakerName(id), wasMonth = monthOf(id);
     const pair = grid.at(grid.clubs.findIndex((c) => c.id === id), grid.profs.findIndex((p) => p.name === name));
     if (!state.touched.includes(id) && !matchOf(id)) state.touched.push(id);
     state.pins = state.pins.filter(([c]) => c !== id);
@@ -368,6 +368,10 @@ const SAMPLE_NAME = /*SAMPLE_NAME*/;
     if (state.step === "gaps") state.sel = null;
     rerun();
     if (!ready()) return;
+    if (state.step === "done") {
+      const now = monthOf(id);
+      state.note = `${name} now goes to ${clubById(id).name}${now ? ` in ${now}` : ""}${was ? `, instead of ${was}${wasMonth && wasMonth !== now ? ` in ${wasMonth}` : ""}` : ""}.`; render();
+    }
     const moved = R().grid.clubs.filter((c) => c.id !== id && before.get(c.id) !== speakerName(c.id));
     if (moved.length) { state.note = `${state.note} That moved ${moved.length === 1 ? "another club" : `${moved.length} other clubs`}: ${moved.map((c) => (speakerName(c.id) ? `${c.name} now has ${speakerName(c.id)}` : `${c.name} has no speaker`)).join(", ")}.`.trim(); render(); }
   }
@@ -467,7 +471,7 @@ const SAMPLE_NAME = /*SAMPLE_NAME*/;
     nav.innerHTML = last ? `<button type="button" class="b g sm" data-turn="-1" ${at ? "" : "disabled"} aria-label="Previous page">‹</button><span class="q">${at * per + 1} to ${at * per + part.length} of ${items.length}</span><button type="button" class="b g sm" data-turn="1" ${at < last ? "" : "disabled"} aria-label="Next page">›</button>` : "";
     $$("[data-turn]", nav).forEach((b) => b.onclick = () => { PAGE[key] = at + Number(b.dataset.turn); if (key === "group") renderDrawer(); else fill(); const again = $(`[data-pager="${key}"] [data-turn="${b.dataset.turn}"]`); if (again && !again.disabled) again.focus(); });
   }
-  const PHONE = () => window.innerWidth < 900, SHORT_WINDOW = () => window.innerHeight < 800;
+  const PHONE = () => window.innerWidth < 900, SHORT_WINDOW = () => window.innerHeight < 760;
   const pager = (key) => `<div class="pager" data-pager="${key}"></div>`;
 
   const SAME = { "No request form submitted": "didn't send a request form.", "Missing availability": "didn't say which months they can host.", "No themes or lectures requested": "didn't pick a talk or topic." };
@@ -573,7 +577,7 @@ const SAMPLE_NAME = /*SAMPLE_NAME*/;
   const talksOf = (prof) => eventsOf(prof) + handOf(prof);
   function viewProfs() {
     const ps = R().grid.profs;
-    return `<p class="say">${ps.filter((p) => talksOf(p)).length} of ${ps.length} professors have a talk.</p><div class="grid" id="prof-grid"></div><div class="pager-row">${pager("profs")}<p class="key"><span class="pips"><i class="on"></i></span>Talk booked <span class="pips"><i></i></span>Room for another</p></div>`;
+    return `<div class="pager-row"><p class="say">${ps.filter((p) => talksOf(p)).length} of ${ps.length} professors have a talk, busiest first.</p><p class="key"><span class="pips"><i class="on"></i></span>Talk booked <span class="pips"><i></i></span>Room for another</p></div><div class="grid" id="prof-grid"></div>${pager("profs")}`;
   }
   const profList = () => R().grid.profs.slice().sort((a, b) => talksOf(b) - talksOf(a) || a.name.localeCompare(b.name));
   const profRow = (p) => `<button type="button" class="prof" data-f="prof" data-v="${esc(p.name)}" aria-label="${esc(p.name)}, ${talksOf(p)} of ${plural(p.max_events, "talk")}"><span class="cut">${esc(p.name)}</span><span class="pips">${p.max_events > 6 ? `${talksOf(p)} of ${p.max_events}` : Array.from({ length: p.max_events }, (_, i) => `<i class="${i < talksOf(p) ? "on" : ""}"></i>`).join("")}</span></button>`;
@@ -581,7 +585,7 @@ const SAMPLE_NAME = /*SAMPLE_NAME*/;
   function screenDone() {
     const n = without(), total = R().grid.clubs.length, changed = R().grid.clubs.filter((c) => mine(c.id)).length;
     const links = [n ? `<button type="button" class="t" data-f="none">${n} without a speaker</button>` : "", changed ? `<button type="button" class="t" data-f="mine">${plural(changed, "change")} by you</button>` : ""].filter(Boolean).join("");
-    return `${gapClubs().length ? back("gaps", "Back to the clubs without a speaker") : back("files", "Back to the files")}
+    return `${back("files", "Back to the files")}
       <div class="res-h"><div class="res-t">${h1(n ? `${withSpeaker()} of ${total} clubs have a speaker` : `All ${total} clubs have a speaker`)}${links ? `<p class="links">${links}</p>` : ""}</div><div class="dl"><button type="button" class="b" id="dl-xlsx">Download Excel</button><p class="saved" id="dl-note" role="status">${esc(state.saved)}</p></div></div>
       <nav class="tabs" aria-label="Ways to look at the result">${VIEWS.map(([k, l]) => `<button type="button" data-view="${k}" ${state.view === k ? 'aria-current="true"' : ""}>${l}</button>`).join("")}${state.view === "clubs" ? `<input class="find" id="q" type="search" placeholder="Find a club or a speaker" aria-label="Find a club or a speaker" value="${esc(state.q)}">` : ""}</nav>
       <section class="view v-${state.view}">${{ clubs: viewClubs, map: viewMap, months: viewMonths, choices: viewChoices, profs: viewProfs }[state.view]()}</section>`;
@@ -605,7 +609,7 @@ const SAMPLE_NAME = /*SAMPLE_NAME*/;
   function drawerClub() {
     const club = clubById(state.sel), m = matchOf(club.id), who = speakerName(club.id), u = gapOf(club.id), now = monthOf(club.id);
     const up = state.changing && who ? `<button type="button" class="t" id="keep">Back to ${esc(club.name)}</button>` : state.filter ? `<button type="button" class="t" id="to-group">Back to the list</button>` : "";
-    if (!who || state.changing === "speaker") return `${up}${drawerHead(who ? `Change the speaker for ${esc(club.name)}` : `Choose a speaker for ${esc(club.name)}`, `${who ? `${esc(who)} is going now` : esc(SHORT[u.reason] || u.reason)}. ${speakersFor(club).some((p) => p.allowed) ? "The club's favourite talks come first." : "These professors have room for a talk."}`)}${chooser(club)}`;
+    if (!who || state.changing === "speaker") return `${up}${drawerHead(who ? `Change the speaker for ${esc(club.name)}` : `Choose a speaker for ${esc(club.name)}`, `${who ? `${esc(who)} is matched now` : esc(SHORT[u.reason] || u.reason)}. ${speakersFor(club).some((p) => p.allowed) ? "The club's favourite talks come first." : "These professors have room for a talk."}`)}${chooser(club)}`;
     const prof = profNamed(who), both = m ? m.pair.shared_months : prof.months;
     if (state.changing === "month") {
       return `${up}${drawerHead(now ? `Change the month for ${esc(club.name)}` : `Choose a month for ${esc(club.name)}`, m ? `These are the months ${esc(who)} and the club are both free.` : `These are the months ${esc(who)} is free. Check the club is too.`)}
@@ -617,7 +621,7 @@ const SAMPLE_NAME = /*SAMPLE_NAME*/;
         <div><dt>Month</dt><dd>${now || "Agree it with the club"}</dd>${both.length > 1 || !now ? edit("move", now, "month") : ""}</div>
         <div><dt>Why</dt><dd>${m ? reasonsFor(m.pair).map(([ic, t]) => `<span class="${ic === "!" ? "bad" : ""}">${t}</span>`).join(" ") : "You chose this speaker."}</dd></div>
         ${club.comments ? `<div><dt>Club's note</dt><dd>${esc(club.comments)}</dd></div>` : ""}</dl>
-      ${mine(club.id) ? `<button type="button" class="t" id="undo">Undo my changes</button>` : ""}`;
+      ${mine(club.id) ? `<button type="button" class="t" id="undo">Undo my changes to ${esc(club.name)}</button>` : ""}`;
   }
   function renderDrawer() {
     const d = $("#drawer"), open = drawerOpen(), was = !d.hidden;
