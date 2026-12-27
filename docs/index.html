@@ -74,8 +74,8 @@ main { flex: 1; width: 100%; max-width: 1480px; margin: 0 auto; padding: 24px 32
 
 /* The two pictures */
 .side { position: sticky; top: 84px; font-size: 14.5px; } .side summary { display: none; } .hint { color: var(--text-2); padding: 6px 0 20px; } .side h2 { display: inline; } .say { display: inline; float: right; color: var(--text-2); }
-.us { width: 100%; display: block; margin: 10px 0 26px; overflow: visible; } .st { stroke: var(--bg); stroke-width: 1.2; outline: none; } .st[data-place] { cursor: pointer; } .st[data-place]:hover, .st:focus-visible, .st.lit { fill: var(--mark); } .st.on { fill: var(--mark); stroke: var(--text); stroke-width: 3; }
-.s0 { fill: var(--m0); } .s1 { fill: var(--m1); } .s2 { fill: var(--m2); } .s3 { fill: var(--m3); } .s4 { fill: var(--m4); }
+.us { width: 100%; display: block; margin: 10px 0 8px; overflow: visible; } .key { display: flex; align-items: center; gap: 6px; margin-bottom: 26px; font-size: 13px; color: var(--text-2); } .key i { width: 14px; height: 11px; margin-left: 8px; } .key i:first-child { margin-left: 0; } .st { stroke: var(--bg); stroke-width: 1.2; outline: none; } .st[data-place] { cursor: pointer; } .st[data-place]:hover, .st:focus-visible, .st.lit { fill: var(--mark); } .st.on { fill: var(--mark); stroke: var(--text); stroke-width: 3; }
+.s0 { fill: var(--m0); background: var(--m0); } .s1 { fill: var(--m1); background: var(--m1); } .s2 { fill: var(--m2); background: var(--m2); } .s3 { fill: var(--m3); background: var(--m3); } .s4 { fill: var(--m4); background: var(--m4); }
 .cols { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; align-items: end; margin-top: 10px; } .cols button { background: none; border: 0; padding: 0; text-align: center; font-size: 13px; } .cols span { display: block; font-weight: 600; } .cols i { display: block; background: var(--m3); } .cols em { display: block; font-style: normal; color: var(--text-2); font-size: 11.5px; border-top: 1px solid var(--edge); padding-top: 4px; } .cols button:not(:disabled):hover i, .cols [aria-pressed="true"] i { background: var(--mark); } .cols [aria-pressed="true"] em { color: var(--text); font-weight: 700; } .cols :disabled { cursor: default; }
 
 /* Changing something where it stands */
@@ -111,9 +111,9 @@ select { width: 100%; padding: 9px 11px; border: 1px solid var(--edge); border-r
 .prio { padding: 8px 0; } .prio .ph { display: flex; justify-content: space-between; gap: 16px; } .prio b { font-weight: 500; } .prio output { color: var(--text-2); } .prio output.ch { color: var(--text); font-weight: 600; } .prio input { width: 100%; margin-top: 6px; accent-color: var(--text); } .prio summary { font-size: 14.5px; color: var(--text-2); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; } .prio details p { font-size: 15px; padding: 6px 0; }
 .toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); background: var(--btn); color: var(--on-btn); padding: 11px 20px; border-radius: 2px; font-weight: 600; max-width: calc(100vw - 40px); z-index: 7; }
 
-@media (max-width: 1180px) and (min-width: 900px) { .in-top { gap: 22px; } #nav { gap: 18px; } .right { gap: 14px; } .page { grid-template-columns: minmax(0, 1fr) 260px; gap: 26px; } .c-choice { display: none; } .fake { display: none; } }
+@media (max-width: 1180px) and (min-width: 900px) { .in-top { gap: 22px; } #nav { gap: 18px; } .right { gap: 14px; } .page { grid-template-columns: minmax(0, 1fr) 260px; gap: 26px; } .c-choice { display: none; } .fake, #dl-n { display: none; } }
 @media (max-width: 899px) {
-  .in-top { flex-wrap: wrap; padding: 10px 18px 0; gap: 6px 12px; } .right { gap: 12px; } .name { font-size: 16px; } #nav { order: 3; width: 100%; gap: 20px; overflow-x: auto; min-height: 40px; } .right .b { padding: 6px 11px; font-size: 14px; } #to-files { display: none; } .top { position: static; } .right { display: contents; } #dl-xlsx { margin-left: auto; } .fake { order: 2; width: 100%; border: 0; padding: 0; color: #c5d0e1; }
+  #dl-n { display: none; } .in-top { flex-wrap: wrap; padding: 10px 18px 0; gap: 6px 12px; } .right { gap: 12px; } .name { font-size: 16px; } #nav { order: 3; width: 100%; gap: 20px; overflow-x: auto; min-height: 40px; } .right .b { padding: 6px 11px; font-size: 14px; } #to-files { display: none; } .top { position: static; } .right { display: contents; } #dl-xlsx { margin-left: auto; } .fake { order: 2; width: 100%; border: 0; padding: 0; color: #c5d0e1; }
   main { padding: 18px 18px 30px; } .saved, .foot { padding-left: 18px; padding-right: 18px; } .page { display: flex; flex-direction: column; gap: 0; align-items: stretch; } .side { position: static; order: 2; margin-top: 26px; } .main { order: 1; } .side summary { display: block; font-weight: 600; padding: 10px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); } .find { width: 100%; font-size: 16px; } .segs { gap: 2px 18px; }
   .tbl, .tbl tbody { display: block; } .tbl thead { display: none; } .tbl tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; border-bottom: 1px solid var(--line); padding: 9px 0; } .tbl td { display: block; width: auto; height: auto; border: 0; padding: 0; } .tbl td:first-child { padding-left: 0; } .tbl .ch { background: var(--hover); box-shadow: inset 3px 0 0 var(--mark); padding-left: 12px; } .tbl .ch td:first-child { box-shadow: none; padding-left: 0; } .c-name { grid-column: 1 / -1; } .c-who { grid-column: 1; } .c-month { grid-column: 2; } .c-talk { grid-column: 1 / -1; order: 5; font-size: 14.5px; } .c-choice { display: none !important; } .cell { padding: 7px 8px; } .pick { padding: 7px 12px; margin: 4px 0; } .nm { padding: 4px 0; }
   .tbl tbody tr:hover td, .tbl .ch td, .plans .on td { background: none; } .plans .on { background: var(--hover); } .profs .c-name, .c-talks, .c-free { width: auto; }
@@ -128,7 +128,7 @@ select { width: 100%; padding: 9px 11px; border: 1px solid var(--edge); border-r
 <body>
 
 <div class="app">
-  <header class="top"><div class="in-top"><span class="name">Hesburgh Lecture Matching</span><nav id="nav" aria-label="Pages"></nav><div class="right"><span class="fake" id="fake" hidden>Made-up season</span><button type="button" class="tl" id="to-files" hidden>Change files</button><button type="button" class="b" id="dl-xlsx" hidden>Download Excel</button></div></div></header>
+  <header class="top"><div class="in-top"><span class="name">Hesburgh Lecture Matching</span><nav id="nav" aria-label="Pages"></nav><div class="right"><span class="fake" id="fake" hidden>Made-up season</span><button type="button" class="tl" id="to-files" hidden>Change files</button><button type="button" class="b" id="dl-xlsx" hidden>Download Excel<span id="dl-n"></span></button></div></div></header>
   <p class="saved" id="dl-note" role="status" hidden></p>
   <main id="stage"></main>
   <footer class="foot"><button type="button" class="t" id="look"></button><a href="https://github.com/kkaziruk/hesburgh-matching">Code on GitHub</a></footer>
@@ -1340,7 +1340,7 @@ const SAMPLE_NAME = "a made-up season";
   // Staff insist on a speaker for a club, and the rest of the plan is worked out again around that.
   function choose(id, name) {
     const club = clubById(id).name;
-    change(() => { if (speakerName(id) !== name) delete state.months[id]; state.picks[id] = name; }, (was) => (was.get(id).who === name ? `${name} stays with ${club}, whatever else changes.` : `${name} now goes to ${club}. ${others(id)}${!state.hand[id] ? "" : clubById(id).requests.length && clubById(id).months.length ? ` ${heldWhy(id)}` : " Agree the talk and the month with the club."}`));
+    change(() => { if (speakerName(id) !== name) delete state.months[id]; state.picks[id] = name; }, (was) => (was.get(id).who === name ? `${name} stays with ${club}, whatever else changes.` : `${name} now goes to ${club}${was.get(id).month && monthOf(id) && monthOf(id) !== was.get(id).month ? ` in ${monthOf(id)} instead of ${was.get(id).month}` : ""}. ${others(id)}${!state.hand[id] ? "" : clubById(id).requests.length && clubById(id).months.length ? ` ${heldWhy(id)}` : " Agree the talk and the month with the club."}`));
     refocus(id, "who");
   }
   function release(id) {
@@ -1548,12 +1548,12 @@ const SAMPLE_NAME = "a made-up season";
       <details class="side" id="side" ${PHONE() && !state.side ? "" : "open"}><summary>Map and months</summary><div id="pics"></div></details></div>`;
   }
   function fillClubs() {
-    const list = sorted(shown(), state.sort, SORTS), n = (k) => allClubs().filter(SEGS[k]).length;
+    const list = sorted(shown(), state.sort, SORTS), n = (k) => allClubs().filter(SEGS[k]).length, left = shown("seg"), here = (k) => left.filter(SEGS[k]).length;
     if (state.seg !== "all" && !n(state.seg)) { state.seg = "all"; return fillClubs(); }
     const segs = [["all", "All"], ["none", "No speaker"], ["mine", "Chosen by you"], ["diff", "Just changed"]].filter(([k]) => k === "all" || n(k));
-    $("#segs").innerHTML = segs.map(([k, l]) => `<button type="button" data-seg="${k}" aria-pressed="${state.seg === k}">${l} <span>${n(k)}</span></button>`).join("");
+    $("#segs").innerHTML = segs.map(([k, l]) => `<button type="button" data-seg="${k}" aria-pressed="${state.seg === k}">${l} <span>${here(k)}</span></button>`).join("");
     const chips = [["place", state.place], ["month", state.month], ["choice", state.choice]].filter(([, v]) => v);
-    $("#chips").innerHTML = chips.length ? `<p class="chips"><span>${plural(list.length, "club")} in</span>${chips.map(([k, v]) => `<button type="button" data-clear="${k}" aria-label="Stop showing only ${esc(v)}">${esc(v)} <i>✕</i></button>`).join("")}</p>` : "";
+    $("#chips").innerHTML = chips.length ? `<p class="chips"><span>Showing only</span>${chips.map(([k, v]) => `<button type="button" data-clear="${k}" aria-label="Stop showing only ${esc(v)}">${esc(v)} <i>✕</i></button>`).join("")}</p>` : "";
     $("#list").innerHTML = list.length ? `<table class="tbl">${heads(COLS, state.sort)}<tbody>${list.map(clubLine).join("")}</tbody></table>` : `<p class="empty">No club matches. <button type="button" class="t" id="show-all">Show all ${R().grid.clubs.length}</button></p>`;
     if (state.seg === "mine") $("#list").insertAdjacentHTML("beforeend", `<p class="empty"><button type="button" class="t" id="undo-all">Remove all your choices</button></p>`);
     $("#pics").innerHTML = pictures();
@@ -1568,7 +1568,7 @@ const SAMPLE_NAME = "a made-up season";
     const names = Object.keys(US_STATES).sort((a, b) => (a === state.place) - (b === state.place)); // the chosen one is drawn last, so its outline shows
     const mo = tally(shown("month").filter((c) => speakerName(c.id)), (c) => monthOf(c.id)), top = Math.max(4, ...mo.values());
     return `<p class="hint">Choose a state or a month to filter the list.</p>
-      <h2>${gap ? "Clubs without a speaker" : "Talks"} by state</h2><p class="say" id="say">${state.place ? `${esc(state.place)}, ${plural(by.get(state.place) || off, word)}` : ""}</p><svg class="us" viewBox="0 0 975 610" role="group" aria-label="${gap ? "Clubs without a speaker" : "Talks"} by state">${names.map(shape).join("")}</svg>${off ? `<button type="button" class="t" data-place="Not on the map">${off} not on the map</button>` : ""}
+      <h2>${gap ? "Clubs without a speaker" : "Talks"} by state</h2><p class="say" id="say">${state.place ? `${esc(state.place)}, ${plural(by.get(state.place) || off, word)}` : ""}</p><svg class="us" viewBox="0 0 975 610" role="group" aria-label="${gap ? "Clubs without a speaker" : "Talks"} by state">${names.map(shape).join("")}</svg><p class="key"><i class="s0"></i>None${Array.from({ length: steps }, (_, i) => { const lo = Math.floor(i * max / steps) + 1, hi = Math.floor((i + 1) * max / steps); return ` <i class="s${tone(hi)}"></i>${lo === hi ? lo : `${lo} to ${hi}`}`; }).join("")}</p>${off ? `<button type="button" class="t" data-place="Not on the map">${off} not on the map</button>` : ""}
       ${gap ? "" : `<h2>Talks by month</h2><div class="cols">${MONTHS.map((m) => { const n = mo.get(m) || 0; return `<button type="button" data-m="${m}" aria-pressed="${state.month === m}" aria-label="${m}, ${plural(n, "talk")}" ${n || state.month === m ? "" : "disabled"}><span>${n || ""}</span><i style="height:${Math.round(84 * n / top)}px"></i><em>${m.slice(0, 3)}</em></button>`; }).join("")}</div>`}`;
   }
 
@@ -1733,7 +1733,7 @@ const SAMPLE_NAME = "a made-up season";
     if (moved) $("#toast").hidden = true;
     s.className = `s-${key}`;
     s.innerHTML = SCREENS[key]();
-    $("#fake").hidden = !state.usingSample; $("#dl-xlsx").hidden = !ready(); $("#to-files").hidden = !ready(); $("#to-files").toggleAttribute("aria-current", key === "files");
+    $("#fake").hidden = !state.usingSample; $("#dl-xlsx").hidden = !ready(); $("#dl-n").textContent = ready() ? `, all ${R().grid.clubs.length} clubs` : ""; $("#to-files").hidden = !ready(); $("#to-files").toggleAttribute("aria-current", key === "files");
     $("#nav").innerHTML = NAV.filter(([k]) => k === "options" || ready()).map(([k, l]) => `<button type="button" data-go="${k}" ${k === key ? 'aria-current="page"' : ""}>${l}</button>`).join("");
     $$("#nav [data-go]").forEach((b) => b.onclick = () => go(b.dataset.go));
     if (key === "clubs") fillClubs();
@@ -2035,7 +2035,7 @@ const SAMPLE_NAME = "a made-up season";
     else if (n && !lib) n.textContent = "The Excel part of this page didn't load. Check your internet connection and reload, or download the matches as CSV under Options.";
   }
   function savedAs(filename) {
-    if (/xlsx$/.test(filename) && $("#dl-note")) { $("#dl-note").hidden = false; $("#dl-note").textContent = `Saved as ${filename}, in your downloads folder.${without() ? ` ${plural(without(), "club")} in it still ${without() === 1 ? "has" : "have"} no speaker.` : ""}`; }
+    if (/xlsx$/.test(filename) && $("#dl-note")) { $("#dl-note").hidden = false; $("#dl-note").textContent = `Saved as ${filename}, in your downloads folder, with all ${R().grid.clubs.length} clubs.${without() ? ` ${plural(without(), "club")} in it still ${without() === 1 ? "has" : "have"} no speaker.` : ""}`; }
     else toast(`Saved ${filename}`);
   }
   const stamp = () => new Date().toISOString().slice(0, 10);
