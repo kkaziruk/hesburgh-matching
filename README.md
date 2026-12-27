@@ -76,30 +76,30 @@ The season in [`examples/`](examples) is made up. The real files hold personal d
 
 Open the matcher page in a web browser. Nothing needs installing.
 
-Each screen asks for one thing:
-
 1. **Add the three spreadsheets:** the club requests (`club_info`), the faculty
    responses (`prof_info`) and the lecture list (`lecture_info`). Excel (.xlsx) or CSV
    both work, one at a time or all together, in any order. If a column has been renamed
    and can't be found, the page asks you to pick it from a list. **Try it with a made-up
    season** shows the rest without any files.
-2. **Look at the clubs that have no speaker.** Choose a club to pick one of the professors
-   who still have room, or go on and leave it empty.
-3. **See the result.** Every club is in one table with its speaker, talk and month. The
-   other tabs show the same season as a map, by month, by which choice each club got, by
-   professor, and as five plans to compare. Choose a club to see why it got its speaker.
-   **To insist on someone,** choose Change, search for any professor and choose them. Every
-   other club is matched again around that choice, and the page lists the clubs that
-   changed. Your choices stay in every plan until you undo them.
-4. **Download the Excel file.** It holds the matches, the clubs that need attention, each
-   speaker's load, a comparison of every plan, a data check and the settings used.
+2. **Work in the list.** Every club is on one page with its speaker, talk and month. Sort
+   it by any column, search it, or show only the clubs with no speaker. Choosing a state
+   on the map or a month on the chart filters it too.
+3. **Change what you like, where it stands.** Choose a speaker's name to put any professor
+   in their place, or a month to move the talk. Every other club is matched again around
+   that choice. The rows that changed are marked with what they were before, and Undo takes
+   you back one step at a time. Your choices stay in every plan.
+4. **Download the Excel file** from the top of the page. It holds the matches, the clubs
+   that need attention, each speaker's load, a comparison of every plan, a data check and
+   the settings used.
+
+Choose a club's name to see why it got its speaker, what it asked for and when it can host.
+**Professors** shows who is going where and who has room for more. **Plans** compares the
+five ways to match the season. **Options and help** holds the 11 priorities, notes on the
+spreadsheets, speakers already filled in on your sheet, the column picker, and saving the
+options for next year. The page opens in white and can be switched to navy.
 
 A speaker chosen for a club that sent no request form has no agreed talk yet, so the file
 says "Ask the club" for it, and for the month until one is chosen.
-
-**Options and help**, at the foot of the page, holds the rest: the 11 priorities, notes on
-the spreadsheets, speakers already filled in on your sheet, the column picker, and saving the options for next year. The page opens
-in white and can be switched to navy.
 
 The page is `web/index.html`; `make page` also copies it to `docs/index.html`, which GitHub Pages serves (Settings → Pages → Deploy from branch → main, /docs). Files are read inside the browser and never uploaded,
 and the only season in the page is the invented one from `examples/`. The JavaScript in `web/engine.js` is a

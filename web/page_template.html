@@ -1,12 +1,12 @@
 <title>Hesburgh Lecture Matching</title>
-<meta name="claude:search" content="A tool that matches Notre Dame professors with alumni clubs for a season of lectures. Staff add three spreadsheets, choose a speaker for the clubs that have none, and download an Excel file. One job per screen, in a navy or a white theme.">
+<meta name="claude:search" content="A tool that matches Notre Dame professors with alumni clubs for a season of lectures. Staff add three spreadsheets, choose a speaker for the clubs that have none, and download an Excel file. Speakers and months are changed in the list itself, and every other club is matched again.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <style>
-/* One job per screen. Two themes: navy with a serif title, white with a sans title. Everything optional is behind the Options link. */
+/* A list to work in, with a map and months that filter it. Two themes, white and navy. */
 :root {
   --bg: #0c2340; --text: #ffffff; --text-2: #b7c4d9; --line: #36527c; --edge: #7f92b0; --hover: #17335a;
   --btn: #ffffff; --on-btn: #0c2340; --btn-hover: #dfe6f0; --bad: #ffc9a8; --mark: #e6b93c; --gold: #f0cd6b; --panel: #102b4f; --on-mark: #0c2340; --m0: #1f3e69; --m1: #3f659b; --m2: #6487b8; --m3: #a5bfe0; --m4: #ffffff;
@@ -18,158 +18,111 @@
   --band: #0c2340; color-scheme: light;
 }
 *, *::before, *::after { box-sizing: border-box; margin: 0; }
-[hidden], .slim-only { display: none; } [hidden] { display: none !important; }
-body { background: var(--bg); color: var(--text); font: 400 18px/1.45 "Public Sans", system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
-.app { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); }
-.bar { display: flex; justify-content: space-between; align-items: center; gap: 8px 24px; font-size: 16px; color: var(--text-2);
-  width: 100%; max-width: 1156px; margin: 0 auto; padding: 20px 28px; } .bar .t { padding: 0; } .bar span { display: flex; gap: 28px; } footer span { margin-left: auto; }
-header.bar .fake { color: #fff; font-size: 16px; border: 1px solid rgba(255,255,255,.55); padding: 2px 10px; } .fake[hidden] { display: none; } .moved em { font-style: normal; display: block; }
-header.bar { max-width: none; background: var(--band); border-bottom: 3px solid var(--mark); padding: 15px max(28px, calc((100% - 1100px) / 2)) 13px; }
-.bar .name { font: 600 21px/1.3 "Source Serif 4", Georgia, serif; color: #fff; }
-main { flex: 1; width: 100%; max-width: 1156px; margin: 0 auto; padding: clamp(20px, 9vh, 104px) 28px 40px; }
-main.mid { padding-top: clamp(40px, 17vh, 190px); }
-main.list { padding-top: 12px; }
-h1 { font: var(--title); letter-spacing: var(--title-gap); text-wrap: balance; outline: none; }
-h2 { font-size: 21px; line-height: 1.3; font-weight: 600; }
-h3 { font-size: 19px; font-weight: 600; }
-.lead { color: var(--text-2); margin-top: 14px; font-size: 20px; max-width: 46em; }
-.q { color: var(--text-2); }
-.bad { color: var(--bad); }
-button, select, input { font: inherit; color: inherit; }
-button { cursor: pointer; }
-.b { display: inline-block; border: 0; border-radius: 3px; background: var(--btn); color: var(--on-btn); font-weight: 600; padding: 15px 28px; text-align: center; }
-.b:hover { background: var(--btn-hover); }
-.b.g { background: none; color: var(--text); box-shadow: inset 0 0 0 1.5px var(--edge); }
-.b.g:hover { background: var(--hover); }
-.b.sm { padding: 8px 18px; font-size: 17px; flex: none; }
-.b:disabled { opacity: .5; cursor: default; }
-.t { background: none; border: 0; padding: 4px 0; text-align: left; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
-.t:hover { text-decoration-thickness: 2px; }
-a { color: inherit; text-underline-offset: 5px; text-decoration-thickness: 1px; }
-:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; border-radius: 3px; }
-h1:focus-visible { outline: none; }
-.back { margin-bottom: 14px; font-size: 17px; }
-.acts { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 26px; margin-top: 36px; }
-.cards { display: grid; gap: 14px; margin-top: 28px; max-width: 780px; }
-.files { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 36px; }
-.file { border: 1.5px solid var(--line); border-radius: 4px; padding: 22px 24px; min-height: 172px; display: flex; flex-wrap: wrap; align-content: flex-start; align-items: baseline; gap: 6px 18px; } .file b, .file p { width: 100%; } .file b { font-size: 21px; font-weight: 600; } .file p { font-size: 17px; overflow-wrap: anywhere; } .file.todo { cursor: pointer; } .file.todo:hover { background: var(--hover); border-color: var(--edge); } .file.in-it { border-color: var(--edge); } .file .tick { font-weight: 600; font-size: 17px; margin-top: 8px; } .file .t { font-size: 17px; }
-.card { display: flex; justify-content: space-between; align-items: center; gap: 16px 24px; border: 1.5px solid var(--line); border-radius: 4px; padding: 18px 24px; min-height: 78px; }
-.card.on { border-color: var(--text); }
-.card p { font-size: 17px; }
-.under { margin-top: 20px; font-size: 17px; }
-.rows { margin-top: 20px; border-top: 1px solid var(--line); }
-.r { display: flex; justify-content: space-between; align-items: center; gap: 6px 20px; border-bottom: 1px solid var(--line); padding: 8px 0; min-height: 57px; }
-.r > div { min-width: 0; }
-.r small { display: block; font-size: 16px; color: var(--text-2); }
-.cut { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
-.none { color: var(--bad); font-weight: 600; }
-.find { width: 100%; padding: 9px 14px; border: 1.5px solid var(--edge); border-radius: 3px; background: none; }
-.find::placeholder { color: var(--text-2); opacity: 1; }
-.seg { display: flex; flex-wrap: wrap; gap: 6px; }
-.seg button { background: none; border: 0; box-shadow: inset 0 0 0 1.5px var(--line); border-radius: 3px; padding: 8px 14px; font-size: 16px; font-weight: 500; }
-.seg button:hover { background: var(--hover); }
-.seg button[aria-pressed="true"] { background: var(--btn); color: var(--on-btn); box-shadow: none; }
-.pager { display: flex; align-items: center; gap: 12px; min-height: 40px; font-size: 16px; }
-.pager .b { padding: 3px 14px 6px; font-size: 21px; line-height: 1.2; }
-.grid { display: grid; grid-auto-flow: column; column-gap: 34px; align-content: start; min-height: 0; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--text); font: 400 16px/1.45 "Public Sans", system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+button, select, input { font: inherit; color: inherit; } button { cursor: pointer; }
+a { color: inherit; } a, .t { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.t { background: none; border: 0; padding: 2px 0; text-align: left; } .t:hover, a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-radius: 2px; } h1:focus-visible, h2:focus-visible, .pop b:focus-visible { outline: none; }
+h1 { font: 600 27px/1.2 "Source Serif 4", Georgia, serif; letter-spacing: -.005em; outline: none; text-wrap: balance; }
+h2 { font-size: 15px; line-height: 1.3; font-weight: 600; } h3 { font-size: 13.5px; font-weight: 600; }
+.q { color: var(--text-2); } .bad { color: var(--bad); }
+.b { display: inline-block; border: 0; border-radius: 2px; background: var(--btn); color: var(--on-btn); font-weight: 600; padding: 11px 20px; text-align: center; } .b:hover { background: var(--btn-hover); } .b:disabled { opacity: .5; cursor: default; }
+.b.g { background: none; color: var(--text); box-shadow: inset 0 0 0 1px var(--edge); } .b.g:hover { background: var(--hover); }
+.x { background: none; border: 0; width: 32px; height: 32px; border-radius: 2px; flex: none; } .x:hover { background: var(--hover); }
 
-/* Screens that fit the window: one view at a time, and nothing runs off the bottom. */
-.fixed .app { height: 100vh; height: 100dvh; min-height: 540px; }
-main.full { display: flex; flex-direction: column; min-height: 0; padding-top: clamp(8px, 3.5vh, 44px); padding-bottom: 10px; }
-main.wide { padding-top: clamp(8px, 3.5vh, 44px); }
-main.full > .grid { flex: 1; margin-top: clamp(18px, 4vh, 40px); }
-main.full > .grid + .end { margin-top: 18px; } .end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 14px 0; }
-.res-h { display: flex; justify-content: space-between; align-items: center; gap: 14px 40px; } .res-h .b { flex: none; padding: 13px 24px; } .res-t { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 28px; }
-.links { display: flex; flex-wrap: wrap; gap: 4px 24px; color: var(--text-2); font-size: 18px; }
-.dl { flex: none; text-align: right; position: relative; } .saved { color: var(--text-2); font-size: 16px; position: absolute; right: 0; top: calc(100% + 7px); white-space: nowrap; }
-.tabs { display: flex; align-items: center; gap: 34px; border-bottom: 1px solid var(--line); margin-top: 34px; min-height: 54px; } .tabs button { align-self: flex-end; } .tabs .find { margin-left: auto; width: 290px; padding: 8px 14px; font-size: 17px; }
-.tabs button { background: none; border: 0; padding: 10px 0 12px; color: var(--text-2); font-weight: 500; border-bottom: 3px solid transparent; margin-bottom: -1px; white-space: nowrap; }
-.tabs button:hover { color: var(--text); } .tabs [aria-current] { color: var(--text); border-color: var(--mark); }
-.view { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding-top: 22px; } .view > * { flex: none; }
-.view > .grid, .view > .us, .view > .cols { flex: 1 1 0; min-height: 0; } 
-.club, .prof { background: none; border: 0; border-bottom: 1px solid var(--line); text-align: left; min-width: 0; padding: 0 26px 0 4px; position: relative; }
-.club { display: flex; flex-direction: column; justify-content: center; } .club span { color: var(--text-2); font-size: 17px; } .club .none { color: var(--bad); font-weight: 500; } .club em { font: 600 14px/1 "Public Sans", system-ui, sans-serif; color: var(--gold); margin-left: 10px; }
-.row { display: grid !important; grid-template-columns: 1.05fr 1.15fr 1.7fr .7fr; gap: 24px; align-items: center; } .club.row span { font-size: 18px; } .club.row b { font-weight: 600; } .club.row > span:nth-child(2):not(.none) { color: var(--text); }
-.th { padding: 0 26px 4px 4px; font-size: 16px; color: var(--text-2); border-bottom: 1px solid var(--line); } .v-clubs { gap: 0; } .tip { font-size: 16px; } .v-clubs .pager { margin-top: 12px; }
-.club::after { content: "›"; position: absolute; right: 6px; top: 50%; transform: translateY(-54%); font-size: 23px; color: var(--text-2); }
-.club:hover, .prof:hover { background: var(--hover); } .club:focus-visible, .prof:focus-visible { outline-offset: -3px; }
-.prof { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-right: 8px; }
-.pips { display: inline-flex; gap: 5px; flex: none; } .pips i { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px currentColor; } .pips i.on { background: currentColor; }
-.pager-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 24px; }
-.say { color: var(--text-2); min-height: 1.45em; }
-.map { flex: 1 1 0 !important; min-height: 0; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 30px; } .map .key { flex-direction: column; align-items: flex-start; gap: 10px; margin-top: 22px; } .map .say { min-height: 2.9em; } .us { width: 100%; height: 100%; min-height: 0; } .st { stroke: var(--bg); stroke-width: 1; outline: none; transition: fill .15s; }
-.st[data-f] { cursor: pointer; } .st[data-f]:hover, .st:focus-visible { fill: var(--mark); }
-.s0 { fill: var(--m0); background: var(--m0); } .s1 { fill: var(--m1); background: var(--m1); } .s2 { fill: var(--m2); background: var(--m2); } .s3 { fill: var(--m3); background: var(--m3); } .s4 { fill: var(--m4); background: var(--m4); }
-.key { display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: center; font-size: 16px; color: var(--text-2); } .key span { display: inline-flex; align-items: center; gap: 8px; } .key > span > i:not(.on) { width: 18px; height: 14px; border-radius: 3px; } .key .pips { margin-right: -12px; } .key .pips i { width: 12px !important; height: 12px !important; border-radius: 50% !important; }
-.cols { display: grid; grid-template-columns: repeat(12, 1fr); gap: clamp(4px, 1.2vw, 16px); }
-.cols button { background: none; border: 0; padding: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; text-align: center; min-width: 0; min-height: 0; }
-.cols u { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; text-decoration: none; } .cols span { font-weight: 600; } .cols :disabled span { color: var(--text-2); font-weight: 400; } .cols i { background: var(--m3); border-radius: 2px 2px 0 0; flex: none; transition: background .15s; } .cols em { font-style: normal; color: var(--text-2); padding-top: 8px; font-size: 16px; border-top: 1.5px solid var(--edge); }
-.cols button:not(:disabled):hover i, .lines button:hover i { background: var(--mark); } .cols button:disabled { cursor: default; }
-.lines { display: grid; gap: 8px; } .lines button { background: none; border: 0; padding: 10px 0; display: grid; grid-template-columns: 220px 1fr 34px; gap: 18px; align-items: center; text-align: left; }
-.lines .tr { height: 34px; } .lines i { display: block; height: 100%; background: var(--m3); border-radius: 0 2px 2px 0; min-width: 4px; transition: background .15s; }
-.v-plans .plans { max-width: none; } .v-plans { gap: 8px; } .plh, .plan { display: grid; grid-template-columns: minmax(0, 1fr) repeat(4, 92px); gap: 2px 6px; align-items: center; } .plh { font-size: 16px; color: var(--text-2); } .plh span, .plan > span { text-align: right; }
-.plan { position: relative; border-top: 1px solid var(--line); padding: 11px 0 11px 34px; margin-top: 4px; cursor: pointer; } .v-plans .plan small { max-width: none; } .plan small { grid-column: 1; font-size: 16px; color: var(--text-2); }
-.plan input { position: absolute; left: 0; top: 15px; width: 20px; height: 20px; margin: 0; accent-color: var(--text); }
+/* The frame: the same bar on every page */
+.app { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+.top { background: var(--band); border-bottom: 3px solid var(--mark); color: #fff; position: sticky; top: 0; z-index: 3; }
+.in-top { max-width: 1480px; margin: 0 auto; padding: 0 32px; min-height: 56px; display: flex; align-items: stretch; gap: 36px; } .name { font: 600 18px/1.2 "Source Serif 4", Georgia, serif; align-self: center; white-space: nowrap; }
+#nav { display: flex; gap: 26px; } #nav button { background: none; border: 0; border-bottom: 3px solid transparent; border-top: 3px solid transparent; padding: 0; color: #c5d0e1; font-size: 15px; white-space: nowrap; } #nav button:hover { color: #fff; } #nav [aria-current] { color: #fff; font-weight: 600; border-bottom-color: #fff; }
+.right { margin-left: auto; display: flex; align-items: center; gap: 20px; font-size: 15px; } .tl { background: none; border: 0; padding: 4px 0; color: #c5d0e1; } .tl:hover, .tl[aria-current] { color: #fff; } .top .b { background: #fff; color: #0c2340; padding: 7px 15px; } .top .b:hover { background: #dfe6f0; } .top :focus-visible { outline-color: #fff; }
+.fake { border: 1px solid rgba(255, 255, 255, .5); padding: 2px 9px; font-size: 14px; white-space: nowrap; }
+.saved { width: 100%; max-width: 1480px; margin: 0 auto; padding: 14px 32px 0; font-weight: 500; }
+main { flex: 1; width: 100%; max-width: 1480px; margin: 0 auto; padding: 24px 32px 40px; }
+.foot .t { padding: 0; } .foot { width: 100%; max-width: 1480px; margin: 0 auto; padding: 16px 32px 22px; display: flex; justify-content: flex-end; align-items: baseline; gap: 26px; font-size: 14.5px; color: var(--text-2); }
 
-/* The drawer */
-.drawer { position: fixed; inset: 0; z-index: 4; } .shade { position: absolute; inset: 0; background: rgba(4, 14, 30, .55); }
-.panel { position: absolute; top: 0; right: 0; bottom: 0; width: min(560px, 100%); background: var(--panel); border-left: 1px solid var(--line); padding: 28px 34px calc(28px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: stretch; gap: 20px; overflow: auto; }
-.panel > .t { align-self: flex-start; font-size: 17px; } .panel > * { flex: none; } .panel > .grid { flex: 1; min-height: 200px; }
-.in-right { animation: in .2s ease-out; } @keyframes in { from { transform: translateX(40px); opacity: 0; } }
-.dr-h { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; } .dr-h h2 { font: var(--title); font-size: 34px; letter-spacing: var(--title-gap); outline: none; text-wrap: balance; } .dr-h + .q { margin-top: -12px; }
-.x { background: none; border: 0; width: 40px; height: 40px; margin: -4px -10px 0 0; border-radius: 3px; font-size: 19px; flex: none; } .x:hover { background: var(--hover); }
-.who { font-weight: 600; } .panel dd small { display: block; font-size: 16px; color: var(--text-2); }
-.panel dl { display: grid; border-top: 1px solid var(--line); } .panel dl > div { display: grid; grid-template-columns: 96px 1fr auto; gap: 14px; padding: 14px 0; align-items: start; border-bottom: 1px solid var(--line); } .panel dt { color: var(--text-2); } .panel dl .t { padding: 0; font-size: 17px; } .panel dl .wide { row-gap: 12px; }
-.two-acts { grid-column: 2 / -1; display: flex; gap: 22px; margin-top: -4px; } .moved strong { color: var(--text); font-weight: 600; } .moved .more { display: block; text-decoration: underline; text-underline-offset: 4px; } .panel dd .yours { color: var(--gold); margin-top: 4px; } .strip { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; } .strip button { background: none; border: 1.5px solid var(--edge); border-radius: 3px; padding: 7px 0; font-size: 14px; font-weight: 500; } .strip button:hover:not(:disabled) { background: var(--hover); } .strip button:disabled { border-color: transparent; color: var(--text-2); opacity: .8; font-weight: 400; cursor: default; } .strip [aria-pressed="true"], .strip [aria-pressed="true"]:hover:not(:disabled) { background: var(--mark); border-color: var(--mark); color: var(--on-mark); font-weight: 700; }
-.moved { grid-column: 1 / -1; display: grid; } .moved button { display: grid; grid-template-columns: minmax(0, 98px) minmax(0, 1fr); gap: 12px; background: none; border: 0; border-top: 1px solid var(--line); padding: 9px 0; text-align: left; font-size: 15.5px; text-wrap: pretty; } .moved button:hover { background: var(--hover); } .moved span { color: var(--text-2); } .moved i { font-style: normal; }
-#choose-list { display: grid; gap: 16px; }
-.panel .acts { margin: 0; align-items: center; gap: 14px 24px; } .panel .note { margin: 0; font-size: 17px; }
-.panel .cards { margin: 0; gap: 0; border-top: 1px solid var(--line); } .panel .card { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 14px 0; } .panel .card p { font-size: 16px; }
-.months { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 10px; } .months button { background: none; border: 0; border-radius: 3px; box-shadow: inset 0 0 0 1.5px var(--edge); padding: 14px 10px; } .months button:hover { background: var(--hover); } .months [aria-pressed="true"], .months [aria-pressed="true"]:hover { background: var(--mark); color: var(--on-mark); box-shadow: none; font-weight: 600; } .months small { display: block; font-size: 14px; }
-.opt { margin-top: 26px; display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 44px; align-items: start; } .opt nav { flex-direction: column; } .opt nav button { text-align: left; font-size: 17px; }
-.multi summary { padding: 6px 0; } .multi[open] summary { margin-bottom: 6px; }
+/* Lists */
+.page { display: grid; grid-template-columns: minmax(0, 1fr) 324px; gap: 40px; align-items: start; }
+.head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.note { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; border-left: 3px solid var(--mark); background: var(--hover); padding: 8px 8px 8px 14px; margin-top: 14px; font-size: 15px; } .note p { flex: 1 1 260px; font-weight: 500; }
+.note.bad { background: none; border-color: var(--bad); }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; margin: 16px 0 8px; }
+.find { width: 280px; padding: 8px 11px; border: 1px solid var(--edge); border-radius: 2px; background: none; font-size: 15px; } .find::placeholder { color: var(--text-2); opacity: 1; }
+.segs { display: flex; flex-wrap: wrap; gap: 4px 20px; } .segs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 6px 0 5px; font-size: 15px; color: var(--text-2); } .segs button span { font-variant-numeric: tabular-nums; } .segs button:hover { color: var(--text); } .segs [aria-pressed="true"] { color: var(--text); font-weight: 600; border-color: var(--mark); }
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 15px; padding: 4px 0 6px; } .chips button { background: none; border: 1px solid var(--edge); border-radius: 2px; padding: 3px 9px; } .chips button:hover { background: var(--hover); } .chips i { font-style: normal; font-size: 12px; margin-left: 5px; color: var(--text-2); }
+.tbl { width: 100%; border-collapse: collapse; font-size: 15px; }
+.tbl th { position: sticky; top: 59px; z-index: 1; background: var(--bg); text-align: left; font-weight: 500; color: var(--text-2); padding: 9px 14px 8px 0; font-size: 14px; box-shadow: inset 0 -1px 0 var(--edge); vertical-align: bottom; } .tbl th button { background: none; border: 0; padding: 0; font-weight: 500; text-align: left; } .tbl th button:hover { color: var(--text); } .tbl [aria-sort] button { color: var(--text); font-weight: 600; } .tbl [aria-sort] button::after { content: " ↑"; } .tbl [aria-sort="descending"] button::after { content: " ↓"; }
+.tbl td { border-bottom: 1px solid var(--line); padding: 5px 14px 5px 0; height: 41px; } .tbl small { display: block; font-size: 13.5px; color: var(--text-2); }
+.tbl tbody tr:hover td { background: var(--hover); } .tbl td:first-child, .tbl th:first-child { padding-left: 8px; }
+.tbl .ch td { background: var(--hover); } .tbl .ch td:first-child { box-shadow: inset 3px 0 0 var(--mark); padding-left: 12px; }
+.nm { background: none; border: 0; padding: 2px 0; text-align: left; } .nm:hover { text-decoration: underline; text-underline-offset: 4px; } .c-name .nm { font-weight: 600; }
+.cell { background: none; border: 1px solid transparent; border-radius: 2px; margin-left: -9px; padding: 4px 8px; text-align: left; } .cell::after { content: ""; display: inline-block; width: 6px; height: 6px; border: solid var(--text-2); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); margin: 0 1px 3px 9px; } .cell:hover, .cell[aria-expanded] { border-color: var(--edge); background: var(--bg); }
+.pick { background: none; border: 1px solid var(--bad); color: var(--bad); border-radius: 2px; padding: 4px 10px; font-weight: 500; margin-left: -1px; } .pick:hover, .pick[aria-expanded] { background: var(--bg); box-shadow: inset 0 0 0 1px var(--bad); }
+.tag { font: 600 12.5px/1 "Public Sans", system-ui, sans-serif; color: var(--gold); margin-left: 6px; white-space: nowrap; } .c-talk, .c-choice, .c-free { color: var(--text-2); }
+.c-name { width: 19%; } .c-who { width: 27%; } .c-month { width: 14%; } .c-choice { width: 11%; } .c-month .cell, .c-who .cell { white-space: nowrap; }
+.profs .c-name { width: 27%; } .c-talks { width: 13%; white-space: nowrap; } .c-free { width: 24%; }
+.pips { display: inline-flex; gap: 4px; margin-right: 6px; } .pips i { width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 1.3px currentColor; } .pips i.on { background: currentColor; }
+.empty { padding: 20px 8px; }
+
+/* The two pictures */
+.side { position: sticky; top: 84px; font-size: 14.5px; } .side summary { display: none; } .hint { color: var(--text-2); padding: 6px 0 20px; } .side h2 { display: inline; } .say { display: inline; float: right; color: var(--text-2); }
+.us { width: 100%; display: block; margin: 10px 0 26px; overflow: visible; } .st { stroke: var(--bg); stroke-width: 1.2; outline: none; } .st[data-place] { cursor: pointer; } .st[data-place]:hover, .st:focus-visible, .st.lit { fill: var(--mark); } .st.on { fill: var(--mark); stroke: var(--text); stroke-width: 3; }
+.s0 { fill: var(--m0); } .s1 { fill: var(--m1); } .s2 { fill: var(--m2); } .s3 { fill: var(--m3); } .s4 { fill: var(--m4); }
+.cols { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; align-items: end; margin-top: 10px; } .cols button { background: none; border: 0; padding: 0; text-align: center; font-size: 13px; } .cols span { display: block; font-weight: 600; } .cols i { display: block; background: var(--m3); } .cols em { display: block; font-style: normal; color: var(--text-2); font-size: 11.5px; border-top: 1px solid var(--edge); padding-top: 4px; } .cols button:not(:disabled):hover i, .cols [aria-pressed="true"] i { background: var(--mark); } .cols [aria-pressed="true"] em { color: var(--text); font-weight: 700; } .cols :disabled { cursor: default; }
+
+/* Changing something where it stands */
+.pop { z-index: 6; width: 430px; background: var(--panel); border: 1px solid var(--edge); border-radius: 3px; box-shadow: 0 10px 30px rgba(4, 14, 30, .22); font-size: 15px; display: flex; flex-direction: column; } .pop-h { display: flex; justify-content: space-between; align-items: center; padding: 8px 8px 6px 16px; } .pop > .find { margin: 0 16px 10px; width: auto; }
+.opts { max-height: 312px; overflow: auto; border-top: 1px solid var(--line); } .opts > .q { padding: 14px 16px; } .opts h3 { position: sticky; top: 0; background: var(--panel); color: var(--text-2); padding: 9px 16px 6px; border-bottom: 1px solid var(--line); }
+.opt-p { display: block; width: 100%; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 9px 16px; text-align: left; } .opt-p:hover, .opt-p:focus-visible { background: var(--hover); outline-offset: -2px; } .opt-p b, .opt-p span, .opt-p small { display: block; } .opt-p b { font-weight: 600; } .opt-p small { font-size: 13.5px; color: var(--text-2); } .opt-p small span { display: inline; }
+.pop-f { padding: 10px 16px 12px; } .p-mon { width: 330px; } .p-mon .strip { padding: 4px 16px 16px; }
+.strip { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; } .strip button { background: none; border: 1px solid var(--edge); border-radius: 2px; padding: 6px 0; font-size: 14px; } .strip button:hover:not(:disabled) { background: var(--hover); } .strip button:disabled { border-color: transparent; color: var(--text-2); opacity: .75; cursor: default; } .strip [aria-pressed="true"], .strip [aria-pressed="true"]:hover:not(:disabled) { background: var(--mark); border-color: var(--mark); color: var(--on-mark); font-weight: 700; opacity: 1; }
+
+/* One club, at the side */
+.drawer { position: fixed; inset: 0; z-index: 4; } .shade { position: absolute; inset: 0; background: rgba(4, 14, 30, .32); }
+.panel { position: absolute; top: 0; right: 0; bottom: 0; width: min(500px, 100%); background: var(--panel); border-left: 1px solid var(--line); padding: 20px 28px calc(28px + env(safe-area-inset-bottom)); overflow: auto; font-size: 15px; } .in-right { animation: in .16s ease-out; } @keyframes in { from { transform: translateX(30px); opacity: 0; } }
+.dr-h { display: flex; justify-content: space-between; align-items: center; } .dr-h h2 { font: 600 23px/1.2 "Source Serif 4", Georgia, serif; outline: none; }
+.panel dl { margin-top: 12px; border-top: 1px solid var(--line); } .panel dl > div { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); } .panel dt { color: var(--text-2); } .panel dd small { display: block; font-size: 14px; color: var(--text-2); } .panel ol { padding-left: 18px; } .panel .strip { margin-top: 10px; } .panel .who { font-weight: 600; margin-top: -5px; } .panel .yours { margin-top: 3px; }
+.panel dd .bad, .bad small { color: var(--bad); } .moved { margin-top: 8px; grid-column: 1 / -1; } .moved button { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; width: 100%; background: none; border: 0; border-top: 1px solid var(--line); padding: 8px 0; text-align: left; font-size: 14px; text-wrap: pretty; } .moved button:hover { background: var(--hover); } .moved span { color: var(--text-2); } .moved strong { color: var(--text); font-weight: 600; } .moved em { display: block; } .moved i, .moved em { font-style: normal; }
+
+/* Plans */
+.plans { margin-top: 16px; } .plans th { position: static; } .tbl .n { text-align: right; width: 13%; font-variant-numeric: tabular-nums; } .plans td { padding-top: 10px; padding-bottom: 10px; } .plans .best { font-weight: 700; } .plan { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 0 12px; cursor: pointer; } .plan input { width: 17px; height: 17px; margin: 3px 0 0; accent-color: var(--text); grid-row: 1 / 3; } .plans .on td { background: var(--hover); }
+.under { margin-top: 12px; font-size: 14.5px; } .sub { margin: 34px 0 8px; font-size: 16px; } .lines { max-width: 720px; } .lines button { width: 100%; background: none; border: 0; padding: 6px 0; display: grid; grid-template-columns: 190px 1fr 34px; gap: 14px; align-items: center; text-align: left; font-size: 15px; } .lines .tr { height: 20px; } .lines i { display: block; height: 100%; background: var(--m3); min-width: 3px; } .lines button:hover i { background: var(--mark); }
+
+/* Adding the files: one step at a time */
+.s-files { max-width: 1060px; padding-top: clamp(28px, 8vh, 84px); } .s-files h1 { font-size: 34px; } .lead { color: var(--text-2); margin-top: 8px; font-size: 17px; } .back { margin-bottom: 12px; font-size: 15px; }
+.files { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 26px; } .file { border: 1px solid var(--edge); border-radius: 2px; padding: 16px 18px; min-height: 132px; display: flex; flex-wrap: wrap; align-content: flex-start; align-items: baseline; gap: 4px 16px; } .file b, .file p { width: 100%; } .file b { font-weight: 600; font-size: 17px; } .file p { font-size: 15px; overflow-wrap: anywhere; } .file.todo { cursor: pointer; border-style: dashed; } .file.todo:hover { background: var(--hover); } .file .tick { font-weight: 600; margin-top: 6px; } .file .t { font-size: 15px; } .over .file { border-color: var(--text); background: var(--hover); }
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; margin-top: 24px; } .cards { display: grid; gap: 16px; margin-top: 22px; max-width: 640px; }
+
+/* Options */
+.opt { margin-top: 20px; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 44px; align-items: start; } .opt nav { display: grid; border-top: 1px solid var(--line); } .opt nav button { background: none; border: 0; border-bottom: 1px solid var(--line); padding: 10px 10px; text-align: left; font-size: 15px; } .opt nav button:hover { background: var(--hover); } .opt nav [aria-pressed="true"] { font-weight: 600; box-shadow: inset 3px 0 0 var(--mark); background: var(--hover); }
+.in { min-width: 0; max-width: 940px; display: grid; gap: 16px; } .in ul, .in ol { padding-left: 20px; display: grid; gap: 6px; } .in .acts { margin: 0; } .in .seg { display: flex; flex-wrap: wrap; gap: 4px 22px; } .in .seg button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 6px 0; color: var(--text-2); } .in .seg [aria-pressed="true"] { color: var(--text); font-weight: 600; border-color: var(--mark); }
 .three { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px 32px; } .quick { display: flex; flex-wrap: wrap; gap: 14px; align-items: end; } .quick .colpick { min-width: 260px; }
-.two { columns: 2 280px; column-gap: 40px; display: block !important; } .two li { break-inside: avoid; margin-bottom: 7px; font-size: 17px; }
-.note { border-left: 3px solid var(--text); padding: 4px 0 4px 18px; margin-top: 22px; }
-.sec { margin-top: 40px; }
-.facts { list-style: none; padding: 0; margin-top: 10px; display: grid; gap: 6px; }
-summary { cursor: pointer; list-style: none; } summary::-webkit-details-marker { display: none; }
-.in { min-width: 0; display: grid; gap: 18px; }
-.in ul, .in ol { padding-left: 22px; display: grid; gap: 7px; }
-select { width: 100%; padding: 12px 14px; border: 1.5px solid var(--edge); border-radius: 3px; background: var(--bg); }
-.colpick { display: grid; gap: 6px; border: 0; padding: 0; min-width: 0; }
-.checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 4px 12px; font-size: 16px; } .checks label { display: flex; gap: 10px; align-items: center; } .checks input { width: 19px; height: 19px; accent-color: var(--text); }
-.colgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px 24px; align-items: end; } .colgrid .multi { grid-column: 1 / -1; }
-.prio { padding: 10px 0; } .prio .ph { display: flex; justify-content: space-between; gap: 16px; } .prio b { font-weight: 500; }
-.prio output { color: var(--text-2); } .prio output.ch { color: var(--text); font-weight: 600; }
-.prio input { width: 100%; margin-top: 6px; accent-color: var(--text); }
-.prio details > summary { font-weight: 400; font-size: 16px; padding: 2px 0; color: var(--text-2); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
-.prio details p { font-size: 17px; padding: 6px 0; }
-.toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); background: var(--btn); color: var(--on-btn); padding: 13px 22px; border-radius: 3px; font-weight: 600; max-width: calc(100vw - 40px); z-index: 5; }
-.over .card { border-style: dashed; border-color: var(--text); }
-@media (max-width: 640px) {
-  body { font-size: 18px; }
-  .bar { padding: 14px 20px; flex-wrap: nowrap; gap: 10px; } .name { font-size: 15px; line-height: 1.25; } .look button { padding: 6px 10px; } .end > .b { width: 100%; } main { padding-left: 20px; padding-right: 20px; }
-  :root { --title: 600 34px/1.12 "Source Serif 4", Georgia, serif; }
-  .lead { font-size: 18px; } main { padding-top: 16px; padding-bottom: 20px; } .file { padding: 12px 16px !important; } .file p { font-size: 16px; } .acts { margin-top: 20px; gap: 10px; } .card { padding: 16px 18px; } .acts .b { width: 100%; }
-}
-@media (max-height: 799px) and (min-width: 900px) {
-  .bar { padding-top: 12px; padding-bottom: 12px; } main.full { padding-top: 10px; } .tabs { margin-top: 26px; min-height: 48px; } .saved { font-size: 15px; top: calc(100% + 2px); } .plan { padding-top: 7px; padding-bottom: 7px; margin-top: 2px; } .plan input { top: 10px; } header.bar { padding-top: 9px; padding-bottom: 8px; } footer.bar { padding-top: 8px; padding-bottom: 12px; } .v-clubs { padding-top: 10px; } .v-clubs .pager { margin-top: 6px; } main.full h1 { font-size: 38px; } main.full .lead { margin-top: 8px; } .back { margin-bottom: 6px; } .view { padding-top: 16px; gap: 10px; } .panel { padding-top: 20px; padding-bottom: 20px; gap: 14px; } 
-}
+.two { columns: 2 300px; column-gap: 40px; display: block !important; } .two li { break-inside: avoid; margin-bottom: 7px; font-size: 15px; }
+select { width: 100%; padding: 9px 11px; border: 1px solid var(--edge); border-radius: 2px; background: var(--bg); } .colpick { display: grid; gap: 5px; border: 0; padding: 0; min-width: 0; } summary { cursor: pointer; list-style: none; } summary::-webkit-details-marker { display: none; } .multi[open] summary { margin-bottom: 6px; }
+.checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 4px 12px; font-size: 15px; } .checks label { display: flex; gap: 9px; align-items: center; } .checks input { width: 17px; height: 17px; accent-color: var(--text); } .colgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px 24px; align-items: end; } .colgrid .multi { grid-column: 1 / -1; }
+.prio { padding: 8px 0; } .prio .ph { display: flex; justify-content: space-between; gap: 16px; } .prio b { font-weight: 500; } .prio output { color: var(--text-2); } .prio output.ch { color: var(--text); font-weight: 600; } .prio input { width: 100%; margin-top: 6px; accent-color: var(--text); } .prio summary { font-size: 14.5px; color: var(--text-2); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; } .prio details p { font-size: 15px; padding: 6px 0; }
+.toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); background: var(--btn); color: var(--on-btn); padding: 11px 20px; border-radius: 2px; font-weight: 600; max-width: calc(100vw - 40px); z-index: 7; }
+
+@media (max-width: 1180px) and (min-width: 900px) { .in-top { gap: 22px; } #nav { gap: 18px; } .right { gap: 14px; } .page { grid-template-columns: minmax(0, 1fr) 260px; gap: 26px; } .c-choice { display: none; } .fake { display: none; } }
 @media (max-width: 899px) {
-  main.full h1 { font-size: 30px; } .res-h { flex-direction: column; align-items: stretch; } .slim-only { display: inline !important; } .wide-only, .th { display: none !important; } .files { grid-template-columns: 1fr; gap: 12px; margin-top: 24px; } .file { min-height: 0; padding: 16px 18px; } .map { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); gap: 10px; } .map .say { min-height: 1.45em; } .map .key { flex-flow: row wrap; margin-top: 8px; gap: 4px 16px; font-size: 15px; } .bar span { gap: 18px; } .res-h .b { width: 100%; } .dl { width: 100%; text-align: left; } .saved { position: static; white-space: normal; margin-top: 6px; } .saved:empty { display: none; } 
-  header.bar { padding-left: 20px; padding-right: 20px; } .tabs { gap: 0 9px; flex-wrap: wrap; justify-content: space-between; margin-top: 8px; padding-top: 6px; } .tabs .find { order: -1; width: 100%; margin: 0; } .tabs button { font-size: 16px; } .view { padding-top: 14px; gap: 10px; } 
-  .panel { padding: 20px; width: 100%; border: 0; } .lines button { grid-template-columns: 108px 1fr 28px; } .grid { column-gap: 0; } .cols em { font-size: 12px; } .end > .b { width: 100%; } .opt { grid-template-columns: 1fr; gap: 22px; } .opt nav { flex-direction: row; }
-  .plh, .plan { grid-template-columns: minmax(0, 1fr) repeat(4, 43px); font-size: 15px; gap: 2px; } .plh { font-size: 11px; } .plan { padding-left: 27px; } .v-plans .plan small, .tip { display: none; } .strip { grid-template-columns: repeat(6, 1fr); } .strip button { font-size: 15px; } footer.bar { font-size: 15px; }
+  .in-top { flex-wrap: wrap; padding: 10px 18px 0; gap: 6px 12px; } .right { gap: 12px; } .name { font-size: 16px; } #nav { order: 3; width: 100%; gap: 20px; overflow-x: auto; min-height: 40px; } .right .b { padding: 6px 11px; font-size: 14px; } #to-files { display: none; } .top { position: static; } .right { display: contents; } #dl-xlsx { margin-left: auto; } .fake { order: 2; width: 100%; border: 0; padding: 0; color: #c5d0e1; }
+  main { padding: 18px 18px 30px; } .saved, .foot { padding-left: 18px; padding-right: 18px; } .page { display: flex; flex-direction: column; gap: 0; align-items: stretch; } .side { position: static; order: 2; margin-top: 26px; } .main { order: 1; } .side summary { display: block; font-weight: 600; padding: 10px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); } .find { width: 100%; font-size: 16px; } .segs { gap: 2px 18px; }
+  .tbl, .tbl tbody { display: block; } .tbl thead { display: none; } .tbl tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; border-bottom: 1px solid var(--line); padding: 9px 0; } .tbl td { display: block; width: auto; height: auto; border: 0; padding: 0; } .tbl td:first-child { padding-left: 0; } .tbl .ch { background: var(--hover); box-shadow: inset 3px 0 0 var(--mark); padding-left: 12px; } .tbl .ch td:first-child { box-shadow: none; padding-left: 0; } .c-name { grid-column: 1 / -1; } .c-who { grid-column: 1; } .c-month { grid-column: 2; } .c-talk { grid-column: 1 / -1; order: 5; font-size: 14.5px; } .c-choice { display: none !important; } .cell { padding: 7px 8px; } .pick { padding: 7px 12px; margin: 4px 0; } .nm { padding: 4px 0; }
+  .tbl tbody tr:hover td, .tbl .ch td, .plans .on td { background: none; } .plans .on { background: var(--hover); } .profs .c-name, .c-talks, .c-free { width: auto; }
+  .profs .c-talks { grid-column: 2; grid-row: 1; } .profs .c-name { grid-column: 1; } .profs .c-at, .profs .c-free { grid-column: 1 / -1; font-size: 14.5px; }
+  .plans tr { grid-template-columns: repeat(4, 1fr); } .plans td:first-child { grid-column: 1 / -1; } .plans .n { width: auto; text-align: left; font-size: 14px; padding: 4px 0 0 32px; } .plans .n::after { display: block; font-size: 11.5px; font-weight: 400; color: var(--text-2); } .plans .n:nth-child(2)::after { content: "clubs"; } .plans .n:nth-child(3)::after { content: "1st choice"; } .plans .n:nth-child(4)::after { content: "repeats"; } .plans .n:nth-child(5)::after { content: "professors"; } .lines button { grid-template-columns: 150px 1fr 26px; }
+  .pop { position: fixed !important; left: 0 !important; right: 0; bottom: 0; top: auto !important; width: auto !important; border-width: 1px 0 0; border-radius: 0; padding-bottom: env(safe-area-inset-bottom); box-shadow: 0 -10px 40px rgba(4, 14, 30, .4); } .opts { max-height: 52vh; } .panel { padding: 16px 18px 28px; border: 0; } .files, .opt { grid-template-columns: 1fr; gap: 12px; } .file { min-height: 0; } .s-files { padding-top: 22px; } .s-files h1 { font-size: 28px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
-@media print { .bar, .toast, .end { display: none; } }
+@media print { .top, .foot, .side, .toast, .tools { display: none; } }
 </style>
 
 <div class="app">
-  <header class="bar"><span class="name">Hesburgh Lecture Matching</span><span class="fake" id="fake" hidden>Made-up season, not real clubs</span></header>
+  <header class="top"><div class="in-top"><span class="name">Hesburgh Lecture Matching</span><nav id="nav" aria-label="Pages"></nav><div class="right"><span class="fake" id="fake" hidden>Made-up season</span><button type="button" class="tl" id="to-files" hidden>Change files</button><button type="button" class="b" id="dl-xlsx" hidden>Download Excel</button></div></div></header>
+  <p class="saved" id="dl-note" role="status" hidden></p>
   <main id="stage"></main>
-  <footer class="bar"><button type="button" class="t" id="open-options">Options and help</button><span><button type="button" class="t" id="look"></button><a href="https://github.com/kkaziruk/hesburgh-matching">Code on GitHub</a></span></footer>
+  <footer class="foot"><button type="button" class="t" id="look"></button><a href="https://github.com/kkaziruk/hesburgh-matching">Code on GitHub</a></footer>
 </div>
 <div class="drawer" id="drawer" hidden></div>
 <input id="file-input" type="file" accept=".csv,.xlsx,.xlsm,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden>
@@ -270,10 +223,10 @@ const SAMPLE_NAME = /*SAMPLE_NAME*/;
   };
   const saved = store.get("opts", {});
   const state = {
-    find: "",
     files: { club: null, prof: null, lecture: null }, names: {}, usingSample: false, columns: { club: {}, prof: {}, lecture: {} },
     opts: { plan: PLAN_ORDER.includes(saved.plan) ? saved.plan : DEFAULTS.plan, levels: Object.assign({}, STANDARD_LEVELS, saved.levels || {}) },
-    counts: {}, picks: {}, pins: [], hand: {}, touched: [], months: {}, sel: null, changing: false, page: 0, filter: null, view: "clubs", topic: "help", group: "who", colFile: "club", before: null, step: "files", club: null, all: false, q: "", result: null, uploadMsg: null, note: "", saved: "",
+    counts: {}, picks: {}, pins: [], hand: {}, months: {}, sel: null, topic: "help", group: "who", colFile: "club", step: "files", result: null, uploadMsg: null, note: "",
+    seg: "all", q: "", place: null, month: null, choice: null, sort: ["name", 1], pseg: "all", pq: "", psort: ["talks", -1], diff: new Map(), back: [],
   };
 
   const weightsFrom = (levels) => Object.fromEntries(Object.entries(PRIORITY).map(([k, p]) => [k, p[3][Math.max(0, LEVELS.indexOf(levels[k]))]]));
@@ -314,10 +267,10 @@ const SAMPLE_NAME = /*SAMPLE_NAME*/;
   const plural = (n, w, many) => `${n} ${n === 1 ? w : many || w + "s"}`;
 
   // ======================================================== engine glue
-  function rerun() {
+  function rerun(quiet) {
     store.set("opts", state.opts);
     const f = state.files;
-    state.result = null; state.saved = "";
+    state.result = null;
     if (f.club && f.prof && f.lecture) {
       try {
         const data = Engine.loadInputs(f, state.columns);
@@ -332,7 +285,7 @@ const SAMPLE_NAME = /*SAMPLE_NAME*/;
     }
     if (!ready() && state.step !== "files" && state.step !== "options") state.step = "files";
     if (state.sel && !(ready() && clubById(state.sel))) state.sel = null;
-    render();
+    if (!quiet) { state.note = ""; state.diff = new Map(); render(); }
   }
 
   // ======================================================== speakers chosen by hand
@@ -355,28 +308,40 @@ const SAMPLE_NAME = /*SAMPLE_NAME*/;
   const speakerName = (id) => { const m = matchOf(id); return m ? m.pair.prof.name : state.hand[id] || null; };
   const withSpeaker = () => R().plan.matches.length + Object.keys(state.hand).length;
   const without = () => R().grid.clubs.length - withSpeaker();
-  // The clubs on the "no speaker" screen: the ones without, and the ones filled in there, so a finished row stays put.
-  const gapClubs = () => R().grid.clubs.filter((c) => !matchOf(c.id) || state.touched.includes(c.id)).sort((a, b) => a.name.localeCompare(b.name));
-
+  // Every change goes through here: the plan is worked out again, what is different is remembered so the list can show it,
+  // and the way it was is kept for Undo.
+  const picture = () => new Map(R().grid.clubs.map((c) => [c.id, { who: speakerName(c.id), talk: talkFor(c.id), month: monthOf(c.id) }]));
+  const settingsNow = () => ({ picks: { ...state.picks }, months: { ...state.months }, plan: state.opts.plan });
+  function change(fn, say) {
+    const was = picture(), keep = settingsNow();
+    fn(); rerun(true);
+    if (!ready()) { render(); return; }
+    const now = picture();
+    state.diff = new Map([...was].filter(([id, a]) => { const b = now.get(id); return a.who !== b.who || a.month !== b.month || a.talk !== b.talk; }));
+    state.back.push(keep); if (state.back.length > 30) state.back.shift();
+    state.note = say(was); render();
+  }
+  function undo() {
+    const to = state.back.pop(); if (!to) return;
+    const left = state.back; change(() => { state.picks = to.picks; state.months = to.months; state.opts.plan = to.plan; }, () => "Undone.");
+    left.pop(); render();
+  }
+  const others = (id) => { const n = [...state.diff.keys()].filter((x) => x !== id).length; return n ? `${plural(n, "other club")} changed to make room.` : "No other club changed."; };
   // Staff insist on a speaker for a club, and the rest of the plan is worked out again around that.
   function choose(id, name) {
-    const was = speakerName(id), wasMonth = monthOf(id);
-    if (!state.touched.includes(id) && !matchOf(id)) state.touched.push(id);
-    state.picks[id] = name; delete state.months[id];
-    state.note = ""; state.changing = false; state.page = 0; state.find = ""; state.allMoved = false;
-    rerun();
-    if (!ready()) return;
-    const now = monthOf(id), moved = movedBy(id).length;
-    if (state.step === "gaps" && !moved) { state.sel = null; render(); return; }
-    state.note = was === name ? `${name} stays with ${clubById(id).name}, whatever else changes.` : `${name} now goes to ${clubById(id).name}${now ? ` in ${now}` : ""}${was ? `, instead of ${was}${wasMonth && wasMonth !== now ? ` in ${wasMonth}` : ""}` : ""}.`;
-    render();
+    const club = clubById(id).name;
+    change(() => { if (speakerName(id) !== name) delete state.months[id]; state.picks[id] = name; }, (was) => (was.get(id).who === name ? `${name} stays with ${club}, whatever else changes.` : `${name} now goes to ${club}. ${others(id)}${!state.hand[id] ? "" : clubById(id).requests.length && clubById(id).months.length ? ` ${heldWhy(id)}` : " Agree the talk and the month with the club."}`));
+    refocus(id, "who");
   }
   function release(id) {
-    const name = state.picks[id];
-    delete state.picks[id]; delete state.months[id];
-    state.note = ""; rerun();
-    if (name && ready()) { const who = speakerName(id); state.note = who === name ? `The matcher picks ${name} too, so nothing changed.` : who ? `Back to ${who}, the matcher's own pick.` : ""; if (state.step === "gaps") state.sel = null; render(); }
+    change(() => { delete state.picks[id]; delete state.months[id]; }, () => { const who = speakerName(id); return `${who ? `The matcher picks ${who} for ${clubById(id).name}` : `${clubById(id).name} has no speaker again`}. ${others(id)}`; });
+    refocus(id, "who");
   }
+  function setMonth(id, month) {
+    change(() => { state.months[id] = { month, prof: speakerName(id) }; }, () => { const c = clashOf(id); return `${clubById(id).name} is now in ${month}.${c ? ` ${speakerName(id)} also speaks in ${c.name} that month.` : ""}`; });
+    refocus(id, "mon");
+  }
+  const refocus = (id, kind) => { const b = $$(state.sel ? `.panel [data-${kind}]` : `main [data-${kind}]`).find((x) => x.dataset[kind] === id); if (b) b.focus({ preventScroll: true }); };
   // What one choice did to the other clubs: the plan is solved once more without it and the two are compared.
   function without1(id) {
     const r = R(); r.fx = r.fx || {};
@@ -462,7 +427,7 @@ const SAMPLE_NAME = /*SAMPLE_NAME*/;
       ${msg ? `<p class="note bad" role="alert">${esc(msg)}</p>` : ""}
       <div class="files">${FILES.map(([k, name, hint]) => `<div class="file ${f[k] ? "in-it" : "todo"}" ${f[k] ? "" : "data-choose"}><b>${name}</b><p class="q">${f[k] ? `${esc(state.usingSample ? cap(SAMPLE_NAME) : state.names[k] || "")}${count[k] ? `<br>${count[k]} ${NOUN[k]}` : ""}` : hint}</p>
         ${f[k] ? `<span class="tick">✓ Added</span>${state.usingSample ? "" : `<button type="button" class="t" data-choose aria-label="Replace ${name.toLowerCase()}">Replace</button>`}` : ""}</div>`).join("")}</div>
-      ${ready() ? `<div class="acts"><button type="button" class="b" data-go="${gapClubs().length ? "gaps" : "done"}">Continue</button><button type="button" class="b g" id="clear-files">Start over</button></div>`
+      ${ready() ? `<div class="acts"><button type="button" class="b" data-go="clubs">See the clubs</button><button type="button" class="b g" id="clear-files">Start over</button></div>`
         : `<div class="acts"><button type="button" class="b" data-choose>${left === 1 ? "Choose the file" : "Choose the files"}</button>${SAMPLE && left === 3 ? `<button type="button" class="t" data-sample>Try it with ${esc(SAMPLE_NAME)}</button>` : ""}</div>
       <p class="under q">Excel or CSV, in any order. Your files stay on this computer.</p>`}`;
   }
@@ -481,63 +446,27 @@ const SAMPLE_NAME = /*SAMPLE_NAME*/;
       <div class="acts"><button type="button" class="b g" id="clear-files">Start over with other files</button></div>`;
   }
 
-  // Long lists are turned like pages instead of scrolled: `fit` works out how many rows the space holds, then draws one page.
-  const PAGE = {};
-  function fit(box, items, rowH, draw, key, minW) {
-    if (!box) return;
-    box.style.flex = "";
-    const cols = Math.max(1, Math.floor(box.clientWidth / minW)), room = Math.max(4, Math.floor((box.clientHeight - 1) / rowH)), rows = Math.min(room, Math.max(1, Math.ceil(items.length / cols))), per = cols * rows, last = Math.max(0, Math.ceil(items.length / per) - 1);
-    const at = PAGE[key] = Math.min(PAGE[key] || 0, last), part = items.slice(at * per, at * per + per);
-    box.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
-    box.style.gridTemplateRows = `repeat(${Math.min(rows, part.length)}, ${part.length > per - rows && !PHONE() ? `minmax(${rowH}px, ${rowH + 8}px)` : `${rowH}px`})`;
-    box.innerHTML = part.map(draw).join("");
-    if (!last && key === "gaps") box.style.flex = "none"; // the button sits right under a short list
-    const nav = $(`[data-pager="${key}"]`);
-    nav.innerHTML = last ? `<button type="button" class="b g sm" data-turn="-1" ${at ? "" : "disabled"} aria-label="Previous page">‹</button><span class="q">${at * per + 1} to ${at * per + part.length} of ${items.length}</span><button type="button" class="b g sm" data-turn="1" ${at < last ? "" : "disabled"} aria-label="Next page">›</button>` : "";
-    $$("[data-turn]", nav).forEach((b) => b.onclick = () => { PAGE[key] = at + Number(b.dataset.turn); if (key === "group") renderDrawer(); else fill(); const again = $(`[data-pager="${key}"] [data-turn="${b.dataset.turn}"]`); if (again && !again.disabled) again.focus(); });
-  }
-  const PHONE = () => window.innerWidth < 900, SHORT_WINDOW = () => window.innerHeight < 760;
-  const pager = (key) => `<div class="pager" data-pager="${key}"></div>`;
-
-  const SAME = { "No request form submitted": "didn't send a request form.", "Missing availability": "didn't say which months they can host.", "No themes or lectures requested": "didn't pick a talk or topic." };
-  function gapReason() {
-    const why = [...new Set(gapClubs().map((c) => (gapOf(c.id) || {}).reason).filter(Boolean))];
-    return why.length === 1 ? SAME[why[0]] : null;
-  }
-  function screenGaps() {
-    const n = without(), same = gapReason();
-    return `${back("files", "Back to the files")}${h1(n ? `${plural(n, "club")} ${n === 1 ? "has" : "have"} no speaker` : "Every club has a speaker")}
-      <p class="lead">${n ? `${withSpeaker() ? `The other ${withSpeaker()} are matched. ` : ""}${same ? `${n === 1 ? "This one" : `These ${n}`} ${same} ` : ""}Choose a club to pick its speaker.` : "Choose a club to change its speaker."}</p>${noteBox()}
-      <div class="grid" id="gap-grid"></div>
-      <div class="end"><button type="button" class="b" data-go="done">See all ${R().grid.clubs.length} clubs</button>${pager("gaps")}</div>`;
-  }
-  function gapRow(c) {
-    const who = speakerName(c.id), u = gapOf(c.id), sub = who || (gapReason() ? "" : SHORT[u.reason] || u.reason);
-    return `<button type="button" class="club" data-sel="${esc(c.id)}"><b class="cut">${esc(c.name)}</b>${sub ? `<span class="cut">${esc(sub)}</span>` : ""}</button>`;
-  }
-
+  const PHONE = () => window.innerWidth < 900;
   const talksLine = (prof) => { const t = [...new Set(prof.lectures.map((l) => l.title))]; return t.length ? t.slice(0, 2).join(", ") + (t.length > 2 ? ` and ${t.length - 2} more` : "") : ""; };
   // One line on the talk, one on what to know before choosing them.
-  function speakerCard(club, pair) {
-    const { prof } = pair, left = roomLeft(prof), about = [];
-    const now = monthOf(club.id);
+  function speakerOption(club, pair) {
+    const { prof } = pair, left = roomLeft(prof), about = [], now = monthOf(club.id);
     if (pair.shared_months.length) about.push(`Both free in ${monthsText(pair.shared_months)}${now && !pair.shared_months.includes(now) ? `, not ${now}` : ""}`);
     else if (club.months.length) about.push(`<span class="bad">No month in common</span>`);
     if (pair.travel_note && pair.travel_fit > 0) about.push(cap(pair.travel_note).replace(/^In the (.*), which they asked for$/, "Asked to travel to the $1").replace(/^Asked for (.*) by name$/, "Asked to go to $1").replace(/^Within the (.*) they asked for$/, "Asked for places within a $1"));
     if (pair.repeat) about.push(`<span class="bad">Spoke to this club in the last four years</span>`);
     if (left <= 0) {
       const at = R().plan.matches.filter((m) => m.pair.prof === prof && !state.picks[m.pair.club.id]).map((m) => esc(m.pair.club.name));
-      about.push(at.length ? `<span class="bad">Goes to ${at.join(", ").replace(/, ([^,]*)$/, " and $1")} now, so ${at.length === 1 ? "that club" : "one of them"} would get someone else</span>` : `<span class="bad">One talk more than they offered</span>`);
-    } else if (!pair.allowed) about.push(`Room for ${plural(left, "more talk")}`);
-    const talk = pair.lectures.length ? `${esc(pair.lectures[0][1])}, the club's ${Engine.ordinal(pair.lectures[0][0])} choice` : pair.shared_themes.length ? `${esc(pair.shared_themes[0])}, a topic the club chose` : `${esc(talksLine(prof)) || "No talk listed"}${club.requests.length ? ", which the club didn't ask for" : ""}`;
-    return `<div class="card"><div><b>${esc(prof.name)}</b><p>${talk}</p><p class="q">${about.join(". ")}</p></div>
-      <button type="button" class="b g sm" data-book="${esc(prof.name)}" aria-label="Choose ${esc(prof.name)}">Choose</button></div>`;
+      about.push(`<span class="bad">${at.length ? `Goes to ${at.join(", ").replace(/, ([^,]*)$/, " and $1")} now` : "One talk more than they offered"}</span>`);
+    }
+    const talk = pair.lectures.length ? `${esc(pair.lectures[0][1])}, ${Engine.ordinal(pair.lectures[0][0])} choice` : pair.shared_themes.length ? `${esc(pair.shared_themes[0])}, a topic they chose` : esc(talksLine(prof)) || "No talk listed";
+    return `<button type="button" class="opt-p" data-book="${esc(prof.name)}"><b>${esc(prof.name)}</b><span>${talk}</span><small>${about.join(". ")}</small></button>`;
   }
   // Every professor, best first: those who fit and have room, those who fit but are booked, then the rest.
   const rank = (p) => (p.lectures.length ? p.lectures[0][0] : 99); // where the talk stands in the club's own list
   const tier = (p) => (p.allowed ? 0 : 2) + (hasRoom(p.prof) ? 0 : 1) + (p.prof.lectures.length ? 0 : 4);
-  function speakersFor(club) {
-    const grid = R().grid, now = speakerName(club.id), q = state.find.trim().toLowerCase();
+  function speakersFor(club, find) {
+    const grid = R().grid, now = speakerName(club.id), q = (find || "").trim().toLowerCase();
     return grid.forClub(grid.clubs.indexOf(club)).filter((p) => p.prof.name !== now && (!q || p.prof.name.toLowerCase().includes(q)))
       .sort((a, b) => (tier(a) - tier(b)) || (a.repeat - b.repeat) || (a.allowed ? (rank(a) - rank(b)) || b.score - a.score : (b.travel_fit - a.travel_fit) || (roomLeft(b.prof) - roomLeft(a.prof)) || a.prof.name.localeCompare(b.prof.name)));
   }
@@ -552,7 +481,6 @@ const SAMPLE_NAME = /*SAMPLE_NAME*/;
     return out;
   }
 
-  // ======================================================== the result: one view at a time, details in a drawer
   const monthOf = (id) => { const m = matchOf(id); if (m) return m.suggested_month;
     if (state.months[id]) return state.months[id].month;
     const pair = pairOf(id), busy = pair ? R().plan.matches.filter((x) => x.pair.prof === pair.prof).map((x) => x.suggested_month) : [];
@@ -573,142 +501,172 @@ const SAMPLE_NAME = /*SAMPLE_NAME*/;
     return full && US_STATES[full] ? full : "Not on the map";
   }
   const allClubs = () => R().grid.clubs.slice().sort((a, b) => a.name.localeCompare(b.name));
-  const booked = () => allClubs().filter((c) => speakerName(c.id));
   const tally = (list, of) => { const c = new Map(); for (const x of list) { const k = of(x); if (k) c.set(k, (c.get(k) || 0) + 1); } return c; };
-  // Groups of clubs that open in the drawer: which clubs, and what the group is called.
-  const GROUPS = {
-    none: [(c) => !speakerName(c.id), (v, n) => `${plural(n, "club")} without a speaker`], mine: [(c) => mine(c.id), (v, n) => `Your ${plural(n, "choice")}`],
-    state: [(c, v) => speakerName(c.id) && placeOf(c.name) === v, (v, n) => `${v}, ${plural(n, "talk")}`], month: [(c, v) => speakerName(c.id) && monthOf(c.id) === v, (v, n) => `${v}, ${plural(n, "talk")}`],
-    choice: [(c, v) => choiceOf(matchOf(c.id)) === v, (v, n) => `${plural(n, "club")} got ${v[0] === "R" ? "the right topic" : `their ${v}`}`], prof: [(c, v) => speakerName(c.id) === v, (v) => v],
-  };
-  const groupClubs = () => allClubs().filter((c) => GROUPS[state.filter[0]][0](c, state.filter[1]));
-  function clubRow(c) {
-    const who = speakerName(c.id), mo = monthOf(c.id), m = matchOf(c.id), kind = (state.filter || [])[0]; // a group doesn't repeat what its title says
-    const line = !who ? (kind === "none" ? "" : "No speaker") : (kind === "month" ? [who] : kind === "prof" ? [mo, m ? talkOf(m.pair) : ""] : [who, mo]).filter(Boolean).join(", ");
-    return `<button type="button" class="club" data-sel="${esc(c.id)}"><b class="cut">${esc(c.name)}</b>${line ? `<span class="cut ${who ? "" : "none"}">${esc(line)}</span>` : ""}</button>`;
-  }
-
-  function tableRow(c) {
-    if (PHONE()) return clubRow(c);
-    const who = speakerName(c.id), m = matchOf(c.id), open = `<span class="q">Not agreed yet</span>`;
-    return `<button type="button" class="club row" data-sel="${esc(c.id)}"><b class="cut">${esc(c.name)}</b>${who ? `<span class="cut">${esc(who)}${state.picks[c.id] ? `<em>Your choice</em>` : ""}</span><span class="cut q">${esc(talkFor(c.id)) || open}</span><span class="cut q">${monthOf(c.id) || open}</span>` : `<span class="none">No speaker</span><span></span><span></span>`}</button>`;
-  }
-
-  const VIEWS = [["clubs", "Clubs"], ["map", "Map"], ["months", "Months"], ["choices", `<span class="wide-only">Talk c</span><span class="slim-only">C</span>hoices`], ["profs", `<span class="wide-only">Professors</span><span class="slim-only">Faculty</span>`], ["plans", "Plans"]];
-  const viewClubs = () => `<div class="row th" aria-hidden="true"><span>Club</span><span>Speaker</span><span>Talk</span><span>Month</span></div><div class="grid" id="club-grid"></div><div class="pager-row">${pager("clubs")}<p class="q tip">Choose a club to see why, or to pick its speaker yourself.</p></div>`;
-  function viewMap() {
-    const by = tally(booked(), (c) => placeOf(c.name)), off = by.get("Not on the map") || 0; by.delete("Not on the map");
-    const max = Math.max(1, ...by.values()), steps = Math.min(4, max), tone = (n) => (steps === 1 ? 4 : Math.round(1 + (Math.ceil(n * steps / max) - 1) * 3 / (steps - 1)));
-    const shape = (name) => { const n = by.get(name) || 0; return `<path d="${US_STATES[name]}" class="st s${n ? tone(n) : 0}" ${n ? `data-f="state" data-v="${esc(name)}" tabindex="0" role="button" aria-label="${esc(name)}, ${plural(n, "talk")}"` : 'aria-hidden="true"'}><title>${esc(name)}, ${plural(n, "talk")}</title></path>`; };
-    const key = Array.from({ length: steps }, (_, i) => { const lo = Math.floor(i * max / steps) + 1, hi = Math.floor((i + 1) * max / steps); return `<i class="s${tone(hi)}"></i>${lo === hi ? plural(lo, "talk") : `${lo} to ${hi} talks`}`; }).map((x) => `<span>${x}</span>`).join("");
-    return `<div class="map"><div><p class="say" id="say">Choose a state to see its talks.</p>
-      <div class="key"><span><i class="s0"></i>No talk, or no club</span>${key}${off ? `<button type="button" class="t" data-f="state" data-v="Not on the map">${off} not on the map</button>` : ""}</div></div><svg class="us" viewBox="0 0 975 610" role="group" aria-label="Talks by state">${Object.keys(US_STATES).map(shape).join("")}</svg></div>`;
-  }
-  function viewMonths() {
-    const by = tally(booked(), (c) => monthOf(c.id)), max = Math.max(1, ...by.values()), open = booked().length - [...by.values()].reduce((a, b) => a + b, 0);
-    return `<p class="say">Choose a month to see its talks.${open ? ` ${plural(open, "talk")} still ${open === 1 ? "needs" : "need"} a month from the club.` : ""}</p><div class="cols">${MONTHS.map((m) => { const n = by.get(m) || 0; return `<button type="button" data-f="month" data-v="${m}" aria-label="${m}, ${plural(n, "talk")}" ${n ? "" : "disabled"}><u><span>${n}</span><i style="height:calc((100% - 30px) * ${(n / max).toFixed(3)})"></i></u><em>${m.slice(0, 3)}</em></button>`; }).join("")}</div>`;
-  }
-  function viewChoices() {
-    const by = tally(R().plan.matches, choiceOf), max = Math.max(1, ...by.values()), rep = R().plan.summary.repeat_speakers;
-    return `<p class="say">Each club ranked the talks it wanted. ${by.get(CHOICES[0]) || 0} of ${R().plan.matches.length} got their first.</p><div class="lines">${CHOICES.filter((k) => by.get(k)).map((k) => `<button type="button" data-f="choice" data-v="${k}"><span>${k}</span><span class="tr"><i style="width:${(100 * by.get(k) / max).toFixed(1)}%"></i></span><b>${by.get(k)}</b></button>`).join("")}</div>
-      <p class="q">${rep ? `${plural(rep, "club")} would hear someone they had in the last four years.` : "No club hears someone it had in the last four years."}</p>`;
-  }
-  const talksOf = (prof) => eventsOf(prof) + handOf(prof);
-  function viewProfs() {
-    const ps = R().grid.profs;
-    return `<div class="pager-row"><p class="say">${ps.filter((p) => talksOf(p)).length} of ${ps.length} professors have a talk, busiest first.</p><p class="key"><span class="pips"><i class="on"></i></span>Talk booked <span class="pips"><i></i></span>Room for another</p></div><div class="grid" id="prof-grid"></div>${pager("profs")}`;
-  }
-  const profList = () => R().grid.profs.slice().sort((a, b) => talksOf(b) - talksOf(a) || a.name.localeCompare(b.name));
-  const profRow = (p) => `<button type="button" class="prof" data-f="prof" data-v="${esc(p.name)}" aria-label="${esc(p.name)}, ${talksOf(p)} of ${plural(p.max_events, "talk")}"><span class="cut">${esc(p.name)}</span><span class="pips">${p.max_events > 6 ? `${talksOf(p)} of ${p.max_events}` : Array.from({ length: p.max_events }, (_, i) => `<i class="${i < talksOf(p) ? "on" : ""}"></i>`).join("")}</span></button>`;
-
-  function screenDone() {
-    const n = without(), total = R().grid.clubs.length, changed = R().grid.clubs.filter((c) => mine(c.id)).length;
-    const links = [n ? `<button type="button" class="t" data-f="none">${n} without a speaker</button>` : "", changed ? `<button type="button" class="t" data-f="mine">${changed} chosen by you</button>` : ""].filter(Boolean).join("");
-    return `${back("files", "Back to the files")}
-      <div class="res-h"><div class="res-t">${h1(n ? `${withSpeaker()} of ${total} clubs have a speaker` : `All ${total} clubs have a speaker`)}${links ? `<p class="links">${links}</p>` : ""}</div><div class="dl"><button type="button" class="b" id="dl-xlsx">Download Excel</button><p class="saved" id="dl-note" role="status">${esc(state.saved)}</p></div></div>
-      <nav class="tabs" aria-label="Ways to look at the result">${VIEWS.map(([k, l]) => `<button type="button" data-view="${k}" ${state.view === k ? 'aria-current="true"' : ""}>${l}</button>`).join("")}${state.view === "clubs" ? `<input class="find" id="q" type="search" placeholder="Find a club or a speaker" aria-label="Find a club or a speaker" value="${esc(state.q)}">` : ""}</nav>
-      <section class="view v-${state.view}">${{ clubs: viewClubs, map: viewMap, months: viewMonths, choices: viewChoices, profs: viewProfs, plans: plansTable }[state.view]()}</section>`;
-  }
-
-  // ======================================================== the drawer: one group of clubs, or one club
-  const drawerOpen = () => (state.step === "done" || state.step === "gaps") && !!(state.sel || state.filter);
-  const drawerHead = (title, under) => `<div class="dr-h"><h2 tabindex="-1" id="dr-t">${title}</h2><button type="button" class="x" data-close aria-label="Close">✕</button></div>${under ? `<p class="q">${under}</p>` : ""}`;
-  function drawerGroup() {
-    const list = groupClubs(), [kind, v] = state.filter, prof = kind === "prof" && profNamed(v), left = prof && roomLeft(prof);
-    const under = prof ? `${esc(titleOf(prof))}. ${left > 0 ? `Room for ${plural(left, list.length ? "more talk" : "talk")}, free ${monthsText(prof.months)}.` : "No room for more talks."}` : "";
-    return `${drawerHead(esc(GROUPS[kind][1](v, list.length)), under)}${list.length ? `<div class="grid" id="group-grid"></div>${pager("group")}${kind === "mine" ? `<button type="button" class="t" id="undo-all">Remove all of them</button>` : ""}` : `<p>${prof ? "Not going to a club yet." : "No clubs here."}</p>`}`;
-  }
-  // The speakers to choose from, a few at a time, or found by name.
-  function chooser(club) {
-    const all = speakersFor(club), n = SHORT_WINDOW() || PHONE() ? 3 : 4, at = Math.min(state.page, Math.max(0, Math.ceil(all.length / n) - 1));
-    return `<div class="cards">${all.slice(at * n, at * n + n).map((p) => speakerCard(club, p)).join("") || `<p class="card">No professor called “${esc(state.find)}”.</p>`}</div>
-      ${all.length > n ? `<div class="pager"><button type="button" class="b g sm" data-more="-1" ${at ? "" : "disabled"} aria-label="Previous speakers">‹</button><span class="q">${at * n + 1} to ${Math.min(all.length, at * n + n)} of ${all.length}</span><button type="button" class="b g sm" data-more="1" ${(at + 1) * n < all.length ? "" : "disabled"} aria-label="Next speakers">›</button></div>` : ""}`;
-  }
   const mine = (id) => !!state.picks[id] || !!state.months[id];
+
+  // ======================================================== the list of clubs, with the map and the months filtering it
+  const SEGS = { all: () => true, none: (c) => !speakerName(c.id), mine: (c) => mine(c.id), diff: (c) => state.diff.has(c.id) };
+  const FILTERS = {
+    seg: (c) => SEGS[state.seg](c), q: (c) => { const q = state.q.trim().toLowerCase(); return !q || `${c.name} ${speakerName(c.id) || ""} ${talkFor(c.id)}`.toLowerCase().includes(q); },
+    place: (c) => !state.place || placeOf(c.name) === state.place, month: (c) => !state.month || monthOf(c.id) === state.month, choice: (c) => !state.choice || choiceOf(matchOf(c.id)) === state.choice,
+  };
+  const shown = (skip) => allClubs().filter((c) => Object.entries(FILTERS).every(([k, f]) => k === skip || f(c)));
+  const SORTS = { name: (c) => c.name, who: (c) => speakerName(c.id) || "", talk: (c) => talkFor(c.id), month: (c) => { const m = monthOf(c.id); return m ? String.fromCharCode(65 + MONTHS.indexOf(m)) : ""; }, choice: (c) => { const k = choiceOf(matchOf(c.id)); return k ? String(CHOICES.indexOf(k)) : ""; } };
+  const COLS = [["name", "Club"], ["who", "Speaker"], ["talk", "Talk"], ["month", "Month"], ["choice", "Choice"]];
+  function sorted(list, by, how) { // blanks always go last
+    const [key, dir] = by, f = how[key];
+    return list.map((x) => [f(x), x]).sort((a, b) => ((a[0] === "") - (b[0] === "")) || dir * (typeof a[0] === "number" ? a[0] - b[0] : a[0].localeCompare(b[0]))).map((x) => x[1]);
+  }
+  const heads = (cols, by) => `<thead><tr>${cols.map(([k, l]) => `<th scope="col" class="c-${k}" ${by[0] === k ? `aria-sort="${by[1] > 0 ? "ascending" : "descending"}"` : ""}>${l ? `<button type="button" data-sort="${k}">${l}</button>` : ""}</th>`).join("")}</tr></thead>`;
+
+  function clubLine(c) {
+    const id = c.id, who = speakerName(id), m = monthOf(id), k = choiceOf(matchOf(id)), old = state.diff.get(id), talk = talkFor(id);
+    const was = (a, b) => (old && a !== b ? `<small>was ${esc(a || "empty")}</small>` : "");
+    return `<tr class="${old ? "ch" : ""}" data-row="${esc(id)}"><td class="c-name"><button type="button" class="nm" data-sel="${esc(id)}">${esc(c.name)}</button></td>
+      <td class="c-who">${who ? `<button type="button" class="cell" data-who="${esc(id)}" aria-label="${esc(who)}. Change the speaker for ${esc(c.name)}">${esc(who)}</button>${state.picks[id] ? `<em class="tag">Your choice</em>` : ""}${was(old && old.who, who)}` : `<button type="button" class="pick" data-who="${esc(id)}" aria-label="Choose a speaker for ${esc(c.name)}">Choose a speaker</button>${was(old && old.who, who)}`}</td>
+      <td class="c-talk">${who ? esc(talk) || "Not agreed yet" : `<span class="why">${esc(SHORT[gapOf(id).reason] || gapOf(id).reason)}</span>`}${who && old && old.who ? was(old.talk, talk) : ""}</td>
+      <td class="c-month">${who ? `<button type="button" class="cell" data-mon="${esc(id)}" aria-label="${m || "No month yet"}. Change the month for ${esc(c.name)}">${m || "Not agreed"}</button>${old && old.who ? was(old.month, m) : ""}` : ""}</td>
+      <td class="c-choice">${k ? (k[0] === "R" ? "Topic only" : k.replace(" choice", "")) : ""}</td></tr>`;
+  }
+  function screenClubs() {
+    const total = R().grid.clubs.length;
+    return `<div class="page">
+      <div class="main"><div class="head">${h1("Clubs")}<p class="q">${without() ? `${withSpeaker()} of ${total} have a speaker` : `All ${total} have a speaker`}</p></div>
+        <div id="msg"></div>
+        <div class="tools"><input class="find" id="q" type="search" placeholder="Find a club, speaker or talk" aria-label="Find a club, speaker or talk" value="${esc(state.q)}"><div class="segs" id="segs"></div></div>
+        <div id="chips"></div><div id="list"></div></div>
+      <details class="side" id="side" ${PHONE() && !state.side ? "" : "open"}><summary>Map and months</summary><div id="pics"></div></details></div>`;
+  }
+  function fillClubs() {
+    const list = sorted(shown(), state.sort, SORTS), n = (k) => allClubs().filter(SEGS[k]).length;
+    if (state.seg !== "all" && !n(state.seg)) { state.seg = "all"; return fillClubs(); }
+    const segs = [["all", "All"], ["none", "No speaker"], ["mine", "Chosen by you"], ["diff", "Just changed"]].filter(([k]) => k === "all" || n(k));
+    $("#segs").innerHTML = segs.map(([k, l]) => `<button type="button" data-seg="${k}" aria-pressed="${state.seg === k}">${l} <span>${n(k)}</span></button>`).join("");
+    const chips = [["place", state.place], ["month", state.month], ["choice", state.choice]].filter(([, v]) => v);
+    $("#chips").innerHTML = chips.length ? `<p class="chips"><span>${plural(list.length, "club")} in</span>${chips.map(([k, v]) => `<button type="button" data-clear="${k}" aria-label="Stop showing only ${esc(v)}">${esc(v)} <i>✕</i></button>`).join("")}</p>` : "";
+    $("#list").innerHTML = list.length ? `<table class="tbl">${heads(COLS, state.sort)}<tbody>${list.map(clubLine).join("")}</tbody></table>` : `<p class="empty">No club matches. <button type="button" class="t" id="show-all">Show all ${R().grid.clubs.length}</button></p>`;
+    if (state.seg === "mine") $("#list").insertAdjacentHTML("beforeend", `<p class="empty"><button type="button" class="t" id="undo-all">Remove all your choices</button></p>`);
+    $("#pics").innerHTML = pictures();
+    wireClubs();
+  }
+  // The two pictures count whatever the other filters leave, and choosing in them filters the list.
+  function pictures() {
+    const gap = state.seg === "none", word = gap ? "club" : "talk", has = (c) => gap || speakerName(c.id);
+    const by = tally(shown("place").filter(has), (c) => placeOf(c.name)), off = by.get("Not on the map") || 0; by.delete("Not on the map");
+    const max = Math.max(1, ...by.values()), steps = Math.min(4, max), tone = (n) => (steps === 1 ? 4 : Math.round(1 + (Math.ceil(n * steps / max) - 1) * 3 / (steps - 1)));
+    const shape = (name) => { const n = by.get(name) || 0, on = state.place === name; return `<path d="${US_STATES[name]}" class="st s${n ? tone(n) : 0} ${on ? "on" : ""}" data-st="${esc(name)}" ${n || on ? `data-place="${esc(name)}" tabindex="0" role="button" aria-pressed="${on}" aria-label="${esc(name)}, ${plural(n, word)}"` : 'aria-hidden="true"'}><title>${esc(name)}, ${plural(n, word)}</title></path>`; };
+    const names = Object.keys(US_STATES).sort((a, b) => (a === state.place) - (b === state.place)); // the chosen one is drawn last, so its outline shows
+    const mo = tally(shown("month").filter((c) => speakerName(c.id)), (c) => monthOf(c.id)), top = Math.max(4, ...mo.values());
+    return `<p class="hint">Choose a state or a month to filter the list.</p>
+      <h2>${gap ? "Clubs without a speaker" : "Talks"} by state</h2><p class="say" id="say">${state.place ? `${esc(state.place)}, ${plural(by.get(state.place) || off, word)}` : ""}</p><svg class="us" viewBox="0 0 975 610" role="group" aria-label="${gap ? "Clubs without a speaker" : "Talks"} by state">${names.map(shape).join("")}</svg>${off ? `<button type="button" class="t" data-place="Not on the map">${off} not on the map</button>` : ""}
+      ${gap ? "" : `<h2>Talks by month</h2><div class="cols">${MONTHS.map((m) => { const n = mo.get(m) || 0; return `<button type="button" data-m="${m}" aria-pressed="${state.month === m}" aria-label="${m}, ${plural(n, "talk")}" ${n || state.month === m ? "" : "disabled"}><span>${n || ""}</span><i style="height:${Math.round(84 * n / top)}px"></i><em>${m.slice(0, 3)}</em></button>`; }).join("")}</div>`}`;
+  }
+
+  // ======================================================== professors
+  const talksOf = (prof) => eventsOf(prof) + handOf(prof);
+  const PCOLS = [["name", "Professor"], ["talks", "Talks"], ["at", "Going to"], ["free", "Free in"]];
+  const PSEGS = { all: () => true, on: (p) => talksOf(p) > 0, room: (p) => roomLeft(p) > 0, off: (p) => !talksOf(p) };
+  function screenProfs() {
+    const ps = R().grid.profs;
+    return `<div class="head">${h1("Professors")}<p class="q">${ps.filter((p) => talksOf(p)).length} of ${ps.length} have a talk</p></div>
+      <div class="tools"><input class="find" id="pq" type="search" placeholder="Find a professor" aria-label="Find a professor" value="${esc(state.pq)}"><div class="segs" id="segs"></div></div><div id="list"></div>`;
+  }
+  function fillProfs() {
+    const q = state.pq.trim().toLowerCase(), ps = R().grid.profs, at = (p) => allClubs().filter((c) => speakerName(c.id) === p.name);
+    const how = { name: (p) => p.name, talks: (p) => talksOf(p), at: (p) => (at(p)[0] || { name: "" }).name, free: (p) => p.months.length };
+    const list = sorted(ps.filter((p) => PSEGS[state.pseg](p) && p.name.toLowerCase().includes(q)), state.psort, how);
+    $("#segs").innerHTML = [["all", "All"], ["on", "With a talk"], ["room", "Room for more"], ["off", "No talk"]].map(([k, l]) => `<button type="button" data-pseg="${k}" aria-pressed="${state.pseg === k}">${l} <span>${ps.filter(PSEGS[k]).length}</span></button>`).join("");
+    $("#list").innerHTML = list.length ? `<table class="tbl profs">${heads(PCOLS, state.psort)}<tbody>${list.map((p) => `<tr><td class="c-name"><b>${esc(p.name)}</b><small>${esc(titleOf(p))}</small></td><td class="c-talks"><span class="pips" aria-hidden="true">${p.max_events > 6 ? "" : Array.from({ length: Math.max(p.max_events, talksOf(p)) }, (_, i) => `<i class="${i < talksOf(p) ? "on" : ""}"></i>`).join("")}</span> ${talksOf(p)} of ${p.max_events}</td><td class="c-at">${at(p).map((c) => `<button type="button" class="nm" data-sel="${esc(c.id)}">${esc(c.name)}</button>${monthOf(c.id) ? ` <span class="q">${monthOf(c.id).slice(0, 3)}</span>` : ""}`).join(", ")}</td><td class="c-free">${cap(monthsText(p.months))}</td></tr>`).join("")}</tbody></table>` : `<p class="empty">No professor matches.</p>`;
+    $$("[data-pseg]").forEach((b) => b.onclick = () => { state.pseg = b.dataset.pseg; fillProfs(); $(`[data-pseg="${state.pseg}"]`).focus(); });
+    wireSort("psort", fillProfs);
+    $$("#list [data-sel]").forEach((b) => b.onclick = () => openClub(b.dataset.sel));
+  }
+
+  // ======================================================== changing a speaker or a month where it stands
+  function openPop(btn, kind, id) {
+    closePop();
+    const club = clubById(id), who = speakerName(id), pop = document.createElement("div"), inside = !!btn.closest(".panel");
+    pop.id = "pop"; pop.className = `pop p-${kind}`; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", kind === "who" ? `Speaker for ${club.name}` : `Month for ${club.name}`);
+    pop.innerHTML = kind === "who" ? `<div class="pop-h"><b>Speaker for ${esc(club.name)}</b><button type="button" class="x" data-shut aria-label="Close">✕</button></div><input class="find" id="fp" type="search" placeholder="Find any professor" aria-label="Find any professor"><div class="opts" id="opts"></div>${who ? `<div class="pop-f"><button type="button" class="t" id="${state.picks[id] ? "let-go" : "lock"}">${state.picks[id] ? "Let the matcher pick again" : `Keep ${esc(who)}, whatever else changes`}</button></div>` : ""}`
+      : `<div class="pop-h"><b>Month for ${esc(club.name)}</b><button type="button" class="x" data-shut aria-label="Close">✕</button></div>${monthStrip(id)}`;
+    document.body.appendChild(pop);
+    const fillOpts = () => {
+      const GROUP = ["Fit the request and have room", "Fit the request, but fully booked", "Don't fit the request"], all = speakersFor(club, $("#fp", pop).value);
+      let last = -1;
+      $("#opts", pop).innerHTML = all.map((p) => { const g = p.allowed ? (hasRoom(p.prof) ? 0 : 1) : 2, t = club.submitted_form && g !== last ? `<h3>${GROUP[g]}</h3>` : ""; last = g; return t + speakerOption(club, p); }).join("") || `<p class="q">No professor by that name.</p>`;
+      $("#opts", pop).scrollTop = 0;
+      $$("[data-book]", pop).forEach((b) => b.onclick = () => { closePop(); choose(id, b.dataset.book); });
+    };
+    if (kind === "who") { fillOpts(); $("#fp", pop).oninput = fillOpts; }
+    $$("[data-month]", pop).forEach((b) => b.onclick = () => { closePop(); setMonth(id, b.dataset.month); });
+    $("[data-shut]", pop).onclick = () => closePop(true);
+    const lock = $("#lock", pop), let_ = $("#let-go", pop);
+    if (lock) lock.onclick = () => { closePop(); choose(id, who); };
+    if (let_) let_.onclick = () => { closePop(); release(id); };
+    // under the cell if there is room, above it if not; on a phone the style sheet puts it at the bottom
+    if (!PHONE()) {
+      const r = btn.getBoundingClientRect(), bar = inside ? 8 : 66, below = window.innerHeight - r.bottom - 14, above = r.top - bar - 6, down = below >= Math.min(360, pop.offsetHeight) || below >= above, box = $("#opts", pop);
+      if (box) box.style.maxHeight = `${Math.max(150, Math.min(340, (down ? below : above) - (pop.offsetHeight - box.offsetHeight)))}px`;
+      const top = down ? r.bottom + 6 : r.top - pop.offsetHeight - 6, left = Math.max(12, Math.min(r.left, document.documentElement.clientWidth - pop.offsetWidth - 12));
+      pop.style.position = inside ? "fixed" : "absolute"; pop.style.top = `${top + (inside ? 0 : window.scrollY)}px`; pop.style.left = `${left}px`;
+    }
+    openPop.from = btn; btn.setAttribute("aria-expanded", "true");
+    const first = PHONE() ? $("b", pop) : $("#fp", pop) || $("[aria-pressed=true]", pop) || $("[data-month]:not(:disabled)", pop); if (first) { if (first.tagName === "B") first.tabIndex = -1; first.focus({ preventScroll: true }); }
+  }
+  function closePop(back) {
+    const pop = $("#pop"); if (!pop) return;
+    pop.remove(); const b = openPop.from; if (b) { b.removeAttribute("aria-expanded"); if (back && b.isConnected) b.focus({ preventScroll: true }); }
+  }
+  document.addEventListener("pointerdown", (e) => { const pop = $("#pop"); if (pop && !pop.contains(e.target)) closePop(); }, true);
+  document.addEventListener("keydown", (e) => {
+    const pop = $("#pop");
+    if (e.key === "Escape") { if (pop) closePop(true); else if (state.sel) closeDrawer(); return; }
+    if (pop && $("#opts", pop) && (e.key === "ArrowDown" || e.key === "ArrowUp")) { const l = [$("#fp", pop), ...$$("[data-book]", pop)], i = l.indexOf(document.activeElement); if (i >= 0) { e.preventDefault(); l[Math.max(0, Math.min(l.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)))].focus(); } }
+  });
   // The year as twelve buttons: filled is the month now, outlined ones suit both, faint ones don't.
-  function monthStrip(id, now, both) {
+  function monthStrip(id) {
+    const pair = pairOf(id), now = monthOf(id), both = pair.shared_months.length ? pair.shared_months : pair.prof.months;
     return `<div class="strip">${MONTHS.map((x) => `<button type="button" data-month="${x}" aria-label="${x}" aria-pressed="${x === now}" ${both.includes(x) ? "" : "disabled"}>${x.slice(0, 3)}</button>`).join("")}</div>`;
   }
+
+  // ======================================================== one club, in a panel at the side
   function drawerClub() {
-    const club = clubById(state.sel), m = matchOf(club.id), who = speakerName(club.id), u = gapOf(club.id), now = monthOf(club.id);
-    const up = state.changing && who ? `<button type="button" class="t" id="keep">Back to ${esc(club.name)}</button>` : state.filter ? `<button type="button" class="t" id="to-group">Back to the list</button>` : "";
-    if (!who || state.changing === "speaker") return `${up}${drawerHead(`Choose a speaker for ${esc(club.name)}`, who ? `${esc(who)} is matched now. Other clubs may change to make room, and you'll see which.` : `${esc(SHORT[u.reason] || u.reason)}.`)}<input class="find" id="fp" type="search" placeholder="Find any professor" aria-label="Find any professor" value="${esc(state.find)}"><div id="choose-list">${chooser(club)}</div>`;
-    const prof = profNamed(who), pair = pairOf(club.id), both = pair.shared_months.length ? pair.shared_months : prof.months, picked = !!state.picks[club.id];
-    const clash = now && allClubs().find((c) => c.id !== club.id && speakerName(c.id) === who && monthOf(c.id) === now), moved = movedBy(club.id), auto = picked && without1(club.id).get(club.id);
-    const act = (id, label, what) => `<button type="button" class="t" id="${id}" aria-label="${label} ${what}">${label}</button>`;
-    return `${up}${drawerHead(esc(club.name))}${noteBox()}
-      <dl><div><dt>Speaker</dt><dd><b class="who">${esc(who)}</b><small>${esc(titleOf(prof))}</small>${picked && !state.note ? `<small class="yours">Your choice. ${auto === who ? "The matcher picks them too." : auto ? `The matcher would send ${esc(auto)}.` : "The matcher had no one."}</small>` : ""}</dd>${picked ? `<div class="two-acts">${act("change", "Change", "the speaker")}<button type="button" class="t" id="undo">Undo this choice</button></div>` : act("change", "Change", "the speaker")}</div>
-        ${picked ? `<div class="wide"><dt>Changed</dt><dd>${moved.length ? `${plural(moved.length, "other club")} changed to make room` : "No other club changed"}${moved.length && without1(club.id).first !== R().plan.summary.first_choice_lectures ? `<small>${without1(club.id).first} first choices before, ${R().plan.summary.first_choice_lectures} now</small>` : ""}</dd>${moved.length ? `<div class="moved">${moved.slice(0, state.allMoved ? 99 : 8).map((x) => `<button type="button" data-sel="${esc(x.club.id)}"><b>${esc(x.club.name)}</b><span>${x.to ? `<strong>${esc(x.to)}</strong>${x.is ? `, ${esc(x.is)}` : ""}` : `<i class="bad">No speaker</i>`}<br>${x.from ? `was ${esc(x.from)}${x.was ? `, ${esc(wasText(x.was, x.is))}` : ""}` : "had no speaker"}${x.rank && x.rankWas && x.rank !== x.rankWas ? `<em>${esc(x.rankWas.replace(/, other talk$/, ""))} before, ${esc(x.rank.replace(/, other talk$| choice$/, "").toLowerCase())} now</em>` : ""}</span></button>`).join("")}${moved.length > 8 && !state.allMoved ? `<button type="button" class="more" id="all-moved">Show the other ${moved.length - 8}</button>` : ""}</div>` : ""}</div>` : ""}
-        <div><dt>Talk</dt><dd>${esc(talkFor(club.id)) || "Agree it with the club"}</dd></div>
-        <div class="wide"><dt>Month</dt><dd>${now || "Agree it with the club"}${clash ? `<small class="bad">Also speaks in ${esc(clash.name)} that month</small>` : ""}</dd>${monthStrip(club.id, now, both)}</div>
-        <div><dt>Why</dt><dd>${m ? reasonsFor(m.pair).map(([ic, t]) => `<span class="${ic === "!" ? "bad" : ""}">${t}</span>`).join(" ") : esc(heldWhy(club.id))}</dd></div>
-        ${club.comments ? `<div><dt>Club's note</dt><dd>${esc(club.comments)}</dd></div>` : ""}</dl>
-      ${picked ? "" : `<div class="acts"><button type="button" class="b g" id="lock">Keep ${esc(who)}, whatever else changes</button>${state.months[club.id] ? `<button type="button" class="t" id="undo">Undo the month</button>` : ""}</div>`}`;
+    const club = clubById(state.sel), id = club.id, m = matchOf(id), who = speakerName(id), now = monthOf(id), picked = !!state.picks[id];
+    const head = `<div class="dr-h"><h2 tabindex="-1" id="dr-t">${esc(club.name)}</h2><button type="button" class="x" data-close aria-label="Close">✕</button></div>`;
+    const wants = club.requests.length ? `<div><dt>Asked for</dt><dd><ol>${club.requests.map((r) => `<li>${esc(r.title || r.theme)}</li>`).join("")}</ol></dd></div>` : "";
+    const free = club.months.length ? `<div><dt>Can host in</dt><dd>${cap(monthsText(club.months))}</dd></div>` : "", note = club.comments ? `<div><dt>Club's note</dt><dd>${esc(club.comments)}</dd></div>` : "";
+    if (!who) return `${head}<dl><div><dt>Speaker</dt><dd><button type="button" class="pick" data-who="${esc(id)}">Choose a speaker</button></dd></div><div><dt>Why none</dt><dd>${esc(SHORT[gapOf(id).reason] || gapOf(id).reason)}</dd></div>${wants}${free}${note}</dl>`;
+    const prof = profNamed(who), clash = clashOf(id), moved = movedBy(id), auto = picked && without1(id).get(id);
+    return `${head}
+      <dl><div><dt>Speaker</dt><dd><button type="button" class="cell who" data-who="${esc(id)}">${esc(who)}</button><small>${esc(titleOf(prof))}</small>${picked ? `<small class="yours">Your choice. ${auto === who ? "The matcher picks them too." : auto ? `The matcher would send ${esc(auto)}.` : "The matcher had no one."} <button type="button" class="t" id="let-go2">Undo it</button></small>` : ""}</dd></div>
+        <div><dt>Talk</dt><dd>${esc(talkFor(id)) || "Agree it with the club"}</dd></div>
+        <div><dt>Month</dt><dd>${now || "Agree it with the club"}${clash ? `<small class="bad">${esc(who)} also speaks in ${esc(clash.name)} that month</small>` : ""}${monthStrip(id)}</dd></div>
+        <div><dt>Why</dt><dd>${m ? reasonsFor(m.pair).map(([ic, t]) => `<span class="${ic === "!" ? "bad" : ""}">${t}</span>`).join(" ") : esc(heldWhy(id))}</dd></div>
+        ${picked ? `<div class="wide"><dt>Changed</dt><dd>${moved.length ? `${plural(moved.length, "other club")} changed to make room` : "No other club changed"}${moved.length && without1(id).first !== R().plan.summary.first_choice_lectures ? `<small>${without1(id).first} first choices before, ${R().plan.summary.first_choice_lectures} now</small>` : ""}</dd>${moved.length ? `<div class="moved">${moved.map((x) => `<button type="button" data-sel="${esc(x.club.id)}"><b>${esc(x.club.name)}</b><span>${x.to ? `<strong>${esc(x.to)}</strong>${x.is ? `, ${esc(x.is)}` : ""}` : `<i class="bad">No speaker</i>`}<br>${x.from ? `was ${esc(x.from)}${x.was ? `, ${esc(wasText(x.was, x.is))}` : ""}` : "had no speaker"}${x.rank && x.rankWas && x.rank !== x.rankWas ? `<em>${esc(x.rankWas.replace(/, other talk$/, ""))} before, ${esc(x.rank.replace(/, other talk$| choice$/, "").toLowerCase())} now</em>` : ""}</span></button>`).join("")}</div>` : ""}</div>` : ""}
+        ${wants}${free}${note}</dl>`;
   }
+  const clashOf = (id) => { const who = speakerName(id), now = monthOf(id); return now && allClubs().find((c) => c.id !== id && speakerName(c.id) === who && monthOf(c.id) === now); };
   function renderDrawer() {
-    const d = $("#drawer"), open = drawerOpen(), was = !d.hidden;
+    const d = $("#drawer"), open = !!state.sel && ready() && state.step !== "files", was = !d.hidden;
     d.hidden = !open; $(".app").inert = open;
     if (!open) { d.innerHTML = ""; return; }
-    d.innerHTML = `<div class="shade" data-close></div><section class="panel ${was ? "" : "in-right"}" role="dialog" aria-modal="true" aria-labelledby="dr-t">${state.sel ? drawerClub() : drawerGroup()}</section>`;
-    fit($("#group-grid"), state.sel ? [] : groupClubs(), 62, clubRow, "group", 900);
-    wireDrawer(d);
-    if (!was || renderDrawer.key !== drawerKey()) $("#dr-t").focus({ preventScroll: true });
-    renderDrawer.key = drawerKey();
+    const at = was && renderDrawer.key === state.sel ? $(".panel", d).scrollTop : 0;
+    d.innerHTML = `<div class="shade" data-close></div><section class="panel ${was ? "" : "in-right"}" role="dialog" aria-modal="true" aria-labelledby="dr-t">${drawerClub()}</section>`;
+    $(".panel", d).scrollTop = at;
+    $$("[data-close]", d).forEach((b) => b.onclick = closeDrawer);
+    $$("[data-sel]", d).forEach((b) => b.onclick = () => openClub(b.dataset.sel));
+    $$("[data-who]", d).forEach((b) => b.onclick = () => openPop(b, "who", state.sel));
+    $$("[data-month]", d).forEach((b) => b.onclick = () => setMonth(state.sel, b.dataset.month));
+    const u = $("#let-go2", d); if (u) u.onclick = () => release(state.sel);
+    if (!was || renderDrawer.key !== state.sel) $("#dr-t").focus({ preventScroll: true });
+    renderDrawer.key = state.sel;
   }
-  const drawerKey = () => [state.sel, state.changing, state.filter].join("|");
-  function openClub(id) { state.changing = false; state.page = 0; state.note = ""; state.find = ""; state.allMoved = false; go(state.step, { sel: id }); }
-  function openGroup(f) { PAGE.group = 0; state.sel = null; state.changing = false; go(state.step, { filter: f }); }
+  function openClub(id) { go(state.step, { sel: id }); }
   function closeDrawer() {
-    const id = state.sel, f = state.filter;
-    state.sel = null; state.filter = null; state.changing = false; state.note = "";
-    render();
-    const b = $$("[data-sel], [data-f]").find((x) => (f ? x.dataset.f === f[0] && (x.dataset.v || "") === (f[1] || "") : x.dataset.sel === id)); if (b) b.focus({ preventScroll: true });
+    const id = state.sel; state.sel = null; render();
+    const b = $$("main [data-sel]").find((x) => x.dataset.sel === id); if (b) b.focus({ preventScroll: true });
   }
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && drawerOpen()) closeDrawer(); });
 
-  // Fills the parts whose size depends on the window.
-  function fill() {
-    if (state.step === "gaps") fit($("#gap-grid"), gapClubs(), 62, gapRow, "gaps", 300);
-    if (state.step === "done") {
-      if ($("#club-grid")) {
-        const q = state.q.trim().toLowerCase(), list = allClubs().filter((c) => !q || `${c.name} ${speakerName(c.id) || ""}`.toLowerCase().includes(q));
-        fit($("#club-grid"), list, PHONE() ? 62 : 44, tableRow, "clubs", 4000);
-        if (!list.length) $("#club-grid").innerHTML = `<p class="q">No club or speaker matches “${esc(state.q)}”.</p>`;
-      }
-      if ($("#prof-grid")) { fit($("#prof-grid"), profList(), 44, profRow, "profs", 300); wireGroups($("#prof-grid")); }
-    }
-    $$(".app [data-sel]").forEach((b) => b.onclick = () => openClub(b.dataset.sel));
-  }
-  function wireGroups(s) {
-    $$("[data-f]", s).forEach((b) => {
-      b.onclick = () => openGroup([b.dataset.f, b.dataset.v]);
-      if (b.tagName === "path") {
-        b.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); b.onclick(); } };
-        const rest = $("#say").textContent, on = () => { $("#say").textContent = $("title", b).textContent; }; b.onmouseenter = b.onfocus = on; b.onmouseleave = b.onblur = () => { $("#say").textContent = rest; };
-      }
-    });
-  }
-  function setMonth(id, month) { state.months[id] = { month, prof: speakerName(id) }; state.note = ""; state.changing = false; rerun(); }
   // Months chosen by hand stay only while the same speaker still goes to that club and is free then.
   function keepMonths() {
     for (const [id, x] of Object.entries(state.months)) {
@@ -720,10 +678,23 @@ const SAMPLE_NAME = /*SAMPLE_NAME*/;
 
   // Speakers staff already typed in the club spreadsheet that match a professor on the list.
   const sheetPicks = () => (ready() ? R().grid.clubs.map((c) => [c.id, c.staff_pick && (R().grid.profs.find((p) => Engine.samePerson(c.staff_pick, p.name)) || {}).name]).filter(([, n]) => n) : []);
-  function plansTable() {
-    const plans = allPlans(), lead = leaders(plans), cols = [["clubs_matched", "Clubs"], ["first_choice_lectures", "1st choice"], ["repeat_speakers", "Repeats"], ["profs_used", "Faculty"]];
-    return `<p class="say">Choose a plan to use it. Your own choices stay in every plan. ★ is the best in its column. Repeats are clubs hearing someone they had in the last four years.</p><div class="plans"><div class="plh"><span></span>${cols.map(([, l]) => `<span>${l}</span>`).join("")}</div>
-      ${plans.map((p) => `<label class="plan"><input type="radio" name="plan" value="${p.key}" ${state.opts.plan === p.key ? "checked" : ""}><b>${esc(p.label)}</b>${cols.map(([k, l]) => `<span aria-label="${l} ${p.summary[k]}">${lead[k].has(p.key) ? "★ " : ""}${p.summary[k]}</span>`).join("")}<small>${esc({ recommended: "The most clubs, then each club's favourite talk, with no repeats and talks shared fairly.", balanced: "More faculty, no repeats, and professors sent where they asked to go." }[p.key] || BLURB[p.key])}</small></label>`).join("")}</div>`;
+  function screenPlans() {
+    const plans = allPlans(), lead = leaders(plans), cols = [["clubs_matched", "Clubs with a speaker"], ["first_choice_lectures", "Got their 1st choice"], ["repeat_speakers", "Repeat speakers"], ["profs_used", "Professors used"]];
+    const by = tally(R().plan.matches, choiceOf), max = Math.max(1, ...by.values());
+    return `<div class="head">${h1("Plans")}<p class="q">Five ways to match the same clubs</p></div><div id="msg"></div>
+      <table class="tbl plans"><thead><tr><th scope="col">Plan</th>${cols.map(([, l]) => `<th scope="col" class="n">${l}</th>`).join("")}</tr></thead><tbody>
+      ${plans.map((p) => `<tr class="${state.opts.plan === p.key ? "on" : ""}"><td><label class="plan"><input type="radio" name="plan" value="${p.key}" ${state.opts.plan === p.key ? "checked" : ""}><b>${esc(p.label)}</b><small>${esc({ recommended: "The most clubs, then each club's favourite talk, with no repeats and talks shared fairly.", balanced: "More faculty, no repeats, and professors sent where they asked to go." }[p.key] || BLURB[p.key])}</small></label></td>${cols.map(([k]) => `<td class="n ${lead[k].has(p.key) ? "best" : ""}">${p.summary[k]}</td>`).join("")}</tr>`).join("")}</tbody></table>
+      <p class="q under">Bold is the best in its column. Your own choices stay in every plan. A repeat speaker is someone the club had in the last four years.</p>
+      <h2 class="sub">What the clubs get in this plan</h2><div class="lines">${CHOICES.filter((k) => by.get(k)).map((k) => `<button type="button" data-choice="${k}"><span>${k === "1st choice" ? "Their 1st choice" : k[0] === "R" ? "Right topic, other talk" : `Their ${k}`}</span><span class="tr"><i style="width:${(100 * by.get(k) / max).toFixed(1)}%"></i></span><b>${by.get(k)}</b></button>`).join("")}</div>`;
+  }
+  // What the last change did, and a way back.
+  function message() {
+    const x = $("#msg"); if (!x) return;
+    const n = state.diff.size;
+    x.innerHTML = state.note ? `<div class="note" role="status"><p>${esc(state.note)}</p>${state.step === "clubs" && n > 1 && state.seg !== "diff" ? `<button type="button" class="t" id="see-diff">Show the ${n} changes</button>` : ""}${state.step === "plans" && n ? `<button type="button" class="t" id="see-diff">See the ${n} that changed</button>` : ""}${state.back.length ? `<button type="button" class="t" id="undo">Undo</button>` : ""}<button type="button" class="x" id="hush" aria-label="Close this message">✕</button></div>` : "";
+    const on = (q, fn) => { const b = $(q, x); if (b) b.onclick = fn; };
+    on("#see-diff", () => { Object.assign(state, { seg: "diff", place: null, month: null, choice: null, q: "" }); go("clubs"); });
+    on("#undo", undo); on("#hush", () => { state.note = ""; state.diff = new Map(); if (state.seg === "diff") state.seg = "all"; render(); });
   }
 
   function screenOptions() {
@@ -740,47 +711,43 @@ const SAMPLE_NAME = /*SAMPLE_NAME*/;
       cols: () => `<p>Only needed if a column's name changed and the matcher read the wrong one.</p><div class="seg">${FILES.map(([g, name]) => `<button type="button" data-colfile="${g}" aria-pressed="${state.colFile === g}">${name}</button>`).join("")}</div><div class="colgrid">${Engine.COLUMN_SPEC[state.colFile].map((spec) => columnPicker(state.colFile, spec, r.data.columns[state.colFile][spec.field], r.data.headers[state.colFile])).join("")}</div>`,
       save: () => `<p>Your plan, what matters most and the columns, in one small file.</p><div class="acts"><button type="button" class="b g" id="save-settings">Save options to a file</button><button type="button" class="b g" id="load-settings">Load saved options</button>${ready() ? `<button type="button" class="b g" id="dl-csv">Download the matches as CSV</button>` : ""}</div>`,
     }[state.topic]();
-    return `${back(state.before || "files", "Back")}${h1("Options and help")}
+    return `${ready() ? "" : back("files", "Back to the files")}<div class="head">${h1("Options and help")}</div>
       <div class="opt"><nav class="seg" aria-label="Options">${topics.map(([k, l]) => `<button type="button" data-topic="${k}" aria-pressed="${state.topic === k}">${l}</button>`).join("")}</nav><div class="in">${body}</div></div>`;
   }
 
-  const SCREENS = { files: screenFiles, gaps: screenGaps, done: screenDone, options: screenOptions };
-  const SHAPE = { files: "", gaps: "full", done: "full", options: "wide" };
+  const SCREENS = { files: screenFiles, clubs: screenClubs, profs: screenProfs, plans: screenPlans, options: screenOptions };
+  const NAV = [["clubs", "Clubs"], ["profs", "Professors"], ["plans", "Plans"], ["options", "Options and help"]];
   function render() {
+    closePop();
     const s = $("#stage"), key = state.step, moved = render.last !== undefined && render.last !== key;
-    s.className = SHAPE[state.step];
     if (moved) $("#toast").hidden = true;
-    document.body.classList.toggle("fixed", state.step === "done" || state.step === "gaps");
-    s.innerHTML = SCREENS[state.step]();
-    $("#fake").hidden = !state.usingSample;
-    $("#open-options").hidden = state.step === "options";
-    fill();
-    wire(s);
-    renderDrawer();
-    if (moved) { window.scrollTo(0, state.scroll && state.scroll[key] && render.back ? state.scroll[key] : 0); if (!drawerOpen()) $("h1", s).focus({ preventScroll: true }); }
+    s.className = `s-${key}`;
+    s.innerHTML = SCREENS[key]();
+    $("#fake").hidden = !state.usingSample; $("#dl-xlsx").hidden = !ready(); $("#to-files").hidden = !ready(); $("#to-files").toggleAttribute("aria-current", key === "files");
+    $("#nav").innerHTML = NAV.filter(([k]) => k === "options" || ready()).map(([k, l]) => `<button type="button" data-go="${k}" ${k === key ? 'aria-current="page"' : ""}>${l}</button>`).join("");
+    $$("#nav [data-go]").forEach((b) => b.onclick = () => go(b.dataset.go));
+    if (key === "clubs") fillClubs();
+    if (key === "profs") fillProfs();
+    message(); wire(s); renderDrawer(); checkDownloads();
+    if (moved) { $("#dl-note").hidden = true; window.scrollTo(0, render.back && state.scroll && state.scroll[key] || 0); if (!state.sel) $("h1", s).focus({ preventScroll: true }); }
     render.last = key; render.back = false;
   }
-  // The browser's Back button steps back one screen instead of leaving the page and losing the files.
+  // The browser's Back button steps back one page instead of leaving and losing the files.
   function go(step, extra) {
     if (step !== "files" && step !== "options" && !ready()) return;
     state.scroll = Object.assign(state.scroll || {}, { [render.last]: window.scrollY });
-    render.back = state.step === "options";
-    if (step === "options" && state.step !== "options") state.before = state.step;
-    if (step !== "options" && state.step !== "options") state.note = "";
-    if (step !== state.step) Object.assign(state, { sel: null, filter: null, changing: false });
+    if (step !== state.step) { state.sel = null; if (step !== "clubs" && step !== "plans") state.note = ""; }
     Object.assign(state, extra, { step });
-    try { history.pushState({ step, sel: state.sel, filter: state.filter }, ""); } catch (e) { /* not allowed in this view */ }
+    try { history.pushState({ step, sel: state.sel }, ""); } catch (e) { /* not allowed in this view */ }
     render();
   }
   window.addEventListener("popstate", (e) => {
-    const to = Object.assign({ sel: null, filter: null }, e.state || { step: "files" });
+    const to = Object.assign({ sel: null }, e.state || { step: "files" });
     if (to.step !== "files" && to.step !== "options" && !ready()) return;
     if (to.sel && !clubById(to.sel)) return;
-    state.changing = false; state.page = 0;
     Object.assign(state, to); render.back = true; render();
   });
-  let sized;
-  window.addEventListener("resize", () => { clearTimeout(sized); sized = setTimeout(() => { if (state.step === "done" || state.step === "gaps") { fill(); if (drawerOpen()) renderDrawer(); } }, 120); });
+  window.addEventListener("resize", () => closePop());
 
   // What each problem means and what to do about it. The Excel file uses these words too.
   const PROBLEMS = {
@@ -860,17 +827,17 @@ const SAMPLE_NAME = /*SAMPLE_NAME*/;
   }
   $("#look").onclick = () => look(document.documentElement.dataset.look === "navy" ? "white" : "navy");
   look(store.get("look", "white") === "navy" ? "navy" : "white");
-  $("#open-options").onclick = () => go("options");
+  $("#to-files").onclick = () => go("files"); $("#dl-xlsx").onclick = downloadXlsx;
 
   const chooseFiles = () => $("#file-input").click();
   function clearFiles() {
     state.files = { club: null, prof: null, lecture: null };
-    Object.assign(state, { names: {}, counts: {}, usingSample: false, picks: {}, pins: [], hand: {}, months: {}, touched: [], sel: null, filter: null, q: "", uploadMsg: null, note: "", saved: "", columns: { club: {}, prof: {}, lecture: {} } });
+    Object.assign(state, { names: {}, counts: {}, usingSample: false, picks: {}, pins: [], hand: {}, months: {}, sel: null, seg: "all", q: "", place: null, month: null, choice: null, pseg: "all", pq: "", diff: new Map(), back: [], uploadMsg: null, note: "", columns: { club: {}, prof: {}, lecture: {} } });
   }
-  // Files just went in: straight on to the clubs without a speaker, or to the download if there are none.
+  // Files just went in: straight on to the clubs.
   function filesIn() {
     rerun();
-    if (ready()) go(gapClubs().length ? "gaps" : "done");
+    if (ready()) go("clubs");
   }
   function wire(s) {
     const on = (q, fn) => { const x = $(q, s); if (x) x.onclick = fn; };
@@ -878,9 +845,8 @@ const SAMPLE_NAME = /*SAMPLE_NAME*/;
     $$("[data-choose]", s).forEach((b) => b.onclick = chooseFiles);
     on("#clear-files", () => { clearFiles(); rerun(); $("h1").focus({ preventScroll: true }); });
     on("[data-sample]", () => { clearFiles(); state.files = { club: SAMPLE.club, prof: SAMPLE.prof, lecture: SAMPLE.lecture }; state.usingSample = true; filesIn(); });
-    on("#dl-xlsx", downloadXlsx);
     on("#dl-csv", () => save(`hesburgh_matches_${stamp()}.csv`, toCSV(matchRows())));
-    on("#use-sheet", () => { for (const [id, name] of sheetPicks()) state.picks[id] = name; rerun(); go("done"); toast("The other clubs are matched around them"); });
+    on("#use-sheet", () => { const l = sheetPicks(); change(() => { for (const [id, name] of l) state.picks[id] = name; }, () => `${plural(l.length, "speaker")} from your sheet kept, and the other clubs matched around them.`); go("clubs"); });
     on("#t-reset", () => { state.opts.levels = Object.assign({}, STANDARD_LEVELS); rerun(); toast("Back to standard"); });
     on("#save-settings", () => saveSettings(state.opts.levels, state.columns));
     on("#load-settings", () => $("#settings-input").click());
@@ -893,36 +859,37 @@ const SAMPLE_NAME = /*SAMPLE_NAME*/;
       x.onchange = () => { state.opts.levels = Object.assign({}, state.opts.levels, { [x.dataset.level]: LEVELS[+x.value] }); rerun(); $(`input[data-level="${x.dataset.level}"]`).focus({ preventScroll: true }); };
     });
     $$("input[name=plan]", s).forEach((r) => r.onchange = () => {
-      const was = new Map(R().grid.clubs.map((c) => [c.id, speakerName(c.id)]));
-      state.opts.plan = r.value; rerun(); $(`input[value="${r.value}"]`).focus({ preventScroll: true });
-      const n = R().grid.clubs.filter((c) => was.get(c.id) !== speakerName(c.id)).length;
-      toast(n ? `${plural(n, "club has", "clubs have")} a different speaker` : "Every club keeps its speaker");
+      const label = R().plan.label; change(() => { state.opts.plan = r.value; }, () => { const n = state.diff.size; return `${R().plan.label} is now in use instead of ${label}. ${n ? `${plural(n, "club")} changed.` : "Every club keeps its speaker."}`; });
+      $(`input[value="${r.value}"]`).focus({ preventScroll: true });
     });
+    $$("[data-choice]", s).forEach((b) => b.onclick = () => { Object.assign(state, { choice: b.dataset.choice, seg: "all", place: null, month: null, q: "" }); go("clubs"); });
     bindColumnPickers(s, state.columns);
-    if (state.step === "done") wireResult(s);
+    const q = $("#q", s); if (q) q.oninput = () => { state.q = q.value; fillClubs(); };
+    const pq = $("#pq", s); if (pq) pq.oninput = () => { state.pq = pq.value; fillProfs(); };
   }
-  function wireResult(s) {
-    wireGroups(s);
-    $$("[data-view]", s).forEach((b) => b.onclick = () => { state.view = b.dataset.view; state.q = ""; render(); $(`[data-view="${state.view}"]`).focus({ preventScroll: true }); });
-    const q = $("#q", s); if (q) q.oninput = () => { state.q = q.value; PAGE.clubs = 0; fill(); };
-    checkDownloads();
+  function wireSort(key, fill) {
+    $$("[data-sort]").forEach((b) => b.onclick = () => { const k = b.dataset.sort, now = state[key]; state[key] = [k, now[0] === k ? -now[1] : k === "talks" || k === "free" ? -1 : 1]; fill(); $(`[data-sort="${k}"]`).focus({ preventScroll: true }); });
   }
-  function wireDrawer(d) {
-    const on = (q, fn) => { const x = $(q, d); if (x) x.onclick = fn; }, change = (to) => () => { state.changing = to; state.page = 0; state.note = ""; state.find = ""; renderDrawer(); };
-    $$("[data-close]", d).forEach((b) => b.onclick = closeDrawer);
-    $$("[data-sel]", d).forEach((b) => b.onclick = () => openClub(b.dataset.sel));
-    $$("[data-month]", d).forEach((b) => b.onclick = () => setMonth(state.sel, b.dataset.month));
-    const list = () => {
-      $$("[data-book]", d).forEach((b) => b.onclick = () => choose(state.sel, b.dataset.book));
-      $$("[data-more]", d).forEach((b) => b.onclick = () => { state.page += Number(b.dataset.more); $("#choose-list").innerHTML = chooser(clubById(state.sel)); list(); });
-    };
-    list();
-    const fp = $("#fp", d); if (fp) fp.oninput = () => { state.find = fp.value; state.page = 0; $("#choose-list").innerHTML = chooser(clubById(state.sel)); list(); };
-    on("#change", change("speaker")); on("#keep", change(false));
-    on("#to-group", () => { state.sel = null; state.note = ""; renderDrawer(); });
-    on("#all-moved", () => { state.allMoved = true; renderDrawer(); });
-    on("#undo", () => release(state.sel)); on("#lock", () => choose(state.sel, speakerName(state.sel)));
-    on("#undo-all", () => { state.picks = {}; state.months = {}; state.filter = null; rerun(); toast("The matcher's own plan is back"); });
+  function wireClubs() {
+    const again = (sel) => { fillClubs(); message(); const top = $(".tools").getBoundingClientRect().top; if (top < 0) window.scrollBy(0, top - 80); const b = sel && $(sel); if (b) b.focus({ preventScroll: true }); };
+    wireSort("sort", fillClubs);
+    $$("[data-seg]").forEach((b) => b.onclick = () => { state.seg = b.dataset.seg; again(`[data-seg="${state.seg}"]`); });
+    $$("[data-clear]").forEach((b) => b.onclick = () => { state[b.dataset.clear] = null; again("#q"); });
+    $$("#pics [data-place]").forEach((b) => {
+      const pick = () => { const v = b.dataset.place; state.place = state.place === v ? null : v; again(`#pics [data-place="${v}"]`); }, say = $("#say"), rest = say.textContent;
+      b.onclick = pick; b.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } };
+      const t = $("title", b); if (t) { b.onmouseenter = b.onfocus = () => { say.textContent = t.textContent; }; b.onmouseleave = b.onblur = () => { say.textContent = rest; }; }
+    });
+    $$("#pics [data-m]").forEach((b) => b.onclick = () => { const v = b.dataset.m; state.month = state.month === v ? null : v; again(`#pics [data-m="${v}"]`); });
+    $("#side").ontoggle = () => { state.side = $("#side").open; };
+    // pointing at a row lights up its state
+    $$("[data-row]").forEach((tr) => { const st = placeOf(clubById(tr.dataset.row).name), p = $$("#pics .st").find((x) => x.dataset.st === st); if (p) { tr.onmouseenter = () => p.classList.add("lit"); tr.onmouseleave = () => p.classList.remove("lit"); } });
+    $$("#list [data-sel]").forEach((b) => b.onclick = () => openClub(b.dataset.sel));
+    $$("#list [data-who]").forEach((b) => b.onclick = () => openPop(b, "who", b.dataset.who));
+    $$("#list [data-mon]").forEach((b) => b.onclick = () => openPop(b, "mon", b.dataset.mon));
+    const all = $("#show-all"), none = $("#undo-all");
+    if (all) all.onclick = () => { Object.assign(state, { seg: "all", place: null, month: null, choice: null, q: "" }); render(); };
+    if (none) none.onclick = () => change(() => { state.picks = {}; state.months = {}; }, () => "Your choices are gone and the matcher's own plan is back.");
   }
   // A spreadsheet can be dropped anywhere on the page while the files screen is up.
   document.addEventListener("dragover", (e) => { e.preventDefault(); if (state.step === "files") $("#stage").classList.add("over"); });
@@ -986,7 +953,7 @@ const SAMPLE_NAME = /*SAMPLE_NAME*/;
       render(); return;
     }
     Object.assign(state.files, got);
-    Object.assign(state, { picks: {}, pins: [], hand: {}, months: {}, touched: [], sel: null, filter: null, note: "", saved: "" });
+    Object.assign(state, { picks: {}, pins: [], hand: {}, months: {}, sel: null, seg: "all", q: "", place: null, month: null, choice: null, diff: new Map(), back: [], note: "" });
     state.uploadMsg = failed.length ? failed.join(" ") : unknown.length ? `Skipped ${unknown.join(", ")}: it isn't one of the three planning spreadsheets.` : null;
     // Replacing one file of a full set stays here, so the message and the Continue button are seen.
     if (had === 3 || state.uploadMsg) rerun(); else filesIn();
@@ -1053,11 +1020,12 @@ const SAMPLE_NAME = /*SAMPLE_NAME*/;
     const ok = !!downloads || typeof window.claude === "undefined";
     const x = $("#dl-xlsx"), n = $("#dl-note"), lib = typeof ExcelJS !== "undefined";
     if (x) x.disabled = !ok || !lib;
+    if (n && x && !x.hidden && !(ok && lib)) n.hidden = false;
     if (n && !ok) n.textContent = "Saving files isn't available in this view. Open the page in your browser to download.";
     else if (n && !lib) n.textContent = "The Excel part of this page didn't load. Check your internet connection and reload, or download the matches as CSV under Options.";
   }
   function savedAs(filename) {
-    if (/xlsx$/.test(filename) && $("#dl-note")) $("#dl-note").textContent = state.saved = `Saved as ${filename}, in your downloads folder.${without() ? ` ${plural(without(), "club")} in it still ${without() === 1 ? "has" : "have"} no speaker.` : ""}`;
+    if (/xlsx$/.test(filename) && $("#dl-note")) { $("#dl-note").hidden = false; $("#dl-note").textContent = `Saved as ${filename}, in your downloads folder.${without() ? ` ${plural(without(), "club")} in it still ${without() === 1 ? "has" : "have"} no speaker.` : ""}`; }
     else toast(`Saved ${filename}`);
   }
   const stamp = () => new Date().toISOString().slice(0, 10);
