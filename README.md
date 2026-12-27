@@ -86,18 +86,20 @@ Each screen asks for one thing:
 2. **Look at the clubs that have no speaker.** Choose a club to pick one of the professors
    who still have room, or go on and leave it empty.
 3. **See the result.** Every club is in one table with its speaker, talk and month. The
-   other tabs show the same season as a map, by month, by which choice each club got, and
-   by professor. Choose a state, a bar or a professor to see its clubs. Choose a club to
-   see why it got its speaker, and to change the speaker or the month.
+   other tabs show the same season as a map, by month, by which choice each club got, by
+   professor, and as five plans to compare. Choose a club to see why it got its speaker.
+   **To insist on someone,** choose Change, search for any professor and choose them. Every
+   other club is matched again around that choice, and the page lists the clubs that
+   changed. Your choices stay in every plan until you undo them.
 4. **Download the Excel file.** It holds the matches, the clubs that need attention, each
    speaker's load, a comparison of every plan, a data check and the settings used.
 
 A speaker chosen for a club that sent no request form has no agreed talk yet, so the file
 says "Ask the club" for it, and for the month until one is chosen.
 
-**Options and help**, at the foot of the page, holds the rest: the five plans, the 11 priorities, notes on
-the spreadsheets, the column picker, and saving the options for next year. The page comes
-in navy and in white.
+**Options and help**, at the foot of the page, holds the rest: the 11 priorities, notes on
+the spreadsheets, speakers already filled in on your sheet, the column picker, and saving the options for next year. The page opens
+in white and can be switched to navy.
 
 The page is `web/index.html`; `make page` also copies it to `docs/index.html`, which GitHub Pages serves (Settings → Pages → Deploy from branch → main, /docs). Files are read inside the browser and never uploaded,
 and the only season in the page is the invented one from `examples/`. The JavaScript in `web/engine.js` is a

@@ -96,7 +96,7 @@ main.full > .grid + .end { margin-top: 18px; } .end { display: flex; flex-wrap: 
 .club, .prof { background: none; border: 0; border-bottom: 1px solid var(--line); text-align: left; min-width: 0; padding: 0 26px 0 4px; position: relative; }
 .club { display: flex; flex-direction: column; justify-content: center; } .club span { color: var(--text-2); font-size: 17px; } .club .none { color: var(--bad); font-weight: 500; } .club em { font: 600 14px/1 "Public Sans", system-ui, sans-serif; color: var(--gold); margin-left: 10px; }
 .row { display: grid !important; grid-template-columns: 1.05fr 1.15fr 1.7fr .7fr; gap: 24px; align-items: center; } .club.row span { font-size: 18px; } .club.row b { font-weight: 600; } .club.row > span:nth-child(2):not(.none) { color: var(--text); }
-.th { padding: 0 26px 4px 4px; font-size: 16px; color: var(--text-2); border-bottom: 1px solid var(--line); } .v-clubs { gap: 0; } .v-clubs .pager { margin-top: 12px; }
+.th { padding: 0 26px 4px 4px; font-size: 16px; color: var(--text-2); border-bottom: 1px solid var(--line); } .v-clubs { gap: 0; } .tip { font-size: 16px; } .v-clubs .pager { margin-top: 12px; }
 .club::after { content: "›"; position: absolute; right: 6px; top: 50%; transform: translateY(-54%); font-size: 23px; color: var(--text-2); }
 .club:hover, .prof:hover { background: var(--hover); } .club:focus-visible, .prof:focus-visible { outline-offset: -3px; }
 .prof { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-right: 8px; }
@@ -114,7 +114,7 @@ main.full > .grid + .end { margin-top: 18px; } .end { display: flex; flex-wrap: 
 .lines { display: grid; gap: 8px; } .lines button { background: none; border: 0; padding: 10px 0; display: grid; grid-template-columns: 220px 1fr 34px; gap: 18px; align-items: center; text-align: left; }
 .lines .tr { height: 34px; } .lines i { display: block; height: 100%; background: var(--m3); border-radius: 0 2px 2px 0; min-width: 4px; transition: background .15s; }
 .v-plans .plans { max-width: none; } .v-plans { gap: 8px; } .plh, .plan { display: grid; grid-template-columns: minmax(0, 1fr) repeat(4, 92px); gap: 2px 6px; align-items: center; } .plh { font-size: 16px; color: var(--text-2); } .plh span, .plan > span { text-align: right; }
-.plan { position: relative; border-top: 1px solid var(--line); padding: 11px 0 11px 34px; margin-top: 4px; cursor: pointer; } .v-plans .plan small { max-width: none; } .plan small { grid-column: 1 / -1; font-size: 16px; color: var(--text-2); }
+.plan { position: relative; border-top: 1px solid var(--line); padding: 11px 0 11px 34px; margin-top: 4px; cursor: pointer; } .v-plans .plan small { max-width: none; } .plan small { grid-column: 1; font-size: 16px; color: var(--text-2); }
 .plan input { position: absolute; left: 0; top: 15px; width: 20px; height: 20px; margin: 0; accent-color: var(--text); }
 
 /* The drawer */
@@ -126,8 +126,8 @@ main.full > .grid + .end { margin-top: 18px; } .end { display: flex; flex-wrap: 
 .x { background: none; border: 0; width: 40px; height: 40px; margin: -4px -10px 0 0; border-radius: 3px; font-size: 19px; flex: none; } .x:hover { background: var(--hover); }
 .who { font-weight: 600; } .panel dd small { display: block; font-size: 16px; color: var(--text-2); }
 .panel dl { display: grid; border-top: 1px solid var(--line); } .panel dl > div { display: grid; grid-template-columns: 96px 1fr auto; gap: 14px; padding: 14px 0; align-items: start; border-bottom: 1px solid var(--line); } .panel dt { color: var(--text-2); } .panel dl .t { padding: 0; font-size: 17px; } .panel dl .wide { row-gap: 12px; }
-.two-acts { display: grid; gap: 8px; justify-items: end; } .panel dd .yours { color: var(--gold); margin-top: 4px; } .strip { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; } .strip button { background: none; border: 1.5px solid var(--edge); border-radius: 3px; padding: 7px 0; font-size: 13px; font-weight: 500; } .strip button:hover:not(:disabled) { background: var(--hover); } .strip button:disabled { border-color: transparent; color: var(--text-2); opacity: .6; cursor: default; } .strip [aria-pressed="true"], .strip [aria-pressed="true"]:hover:not(:disabled) { background: var(--mark); border-color: var(--mark); color: var(--on-mark); font-weight: 700; }
-.moved { grid-column: 1 / -1; display: grid; } .moved button { display: grid; grid-template-columns: 1fr 1.9fr; gap: 12px; background: none; border: 0; border-top: 1px solid var(--line); padding: 9px 4px; text-align: left; font-size: 16px; } .moved button:hover { background: var(--hover); } .moved span { color: var(--text-2); } .moved i { font-style: normal; }
+.two-acts { grid-column: 2 / -1; display: flex; gap: 22px; margin-top: -4px; } .moved strong { color: var(--text); font-weight: 600; } .moved .more { display: block; text-decoration: underline; text-underline-offset: 4px; } .panel dd .yours { color: var(--gold); margin-top: 4px; } .strip { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; } .strip button { background: none; border: 1.5px solid var(--edge); border-radius: 3px; padding: 7px 0; font-size: 14px; font-weight: 500; } .strip button:hover:not(:disabled) { background: var(--hover); } .strip button:disabled { border-color: transparent; color: var(--text-2); opacity: .8; font-weight: 400; cursor: default; } .strip [aria-pressed="true"], .strip [aria-pressed="true"]:hover:not(:disabled) { background: var(--mark); border-color: var(--mark); color: var(--on-mark); font-weight: 700; }
+.moved { grid-column: 1 / -1; display: grid; } .moved button { display: grid; grid-template-columns: minmax(0, 98px) minmax(0, 1fr); gap: 12px; background: none; border: 0; border-top: 1px solid var(--line); padding: 9px 0; text-align: left; font-size: 16px; } .moved button:hover { background: var(--hover); } .moved span { color: var(--text-2); } .moved i { font-style: normal; }
 #choose-list { display: grid; gap: 16px; }
 .panel .acts { margin: 0; align-items: center; gap: 14px 24px; } .panel .note { margin: 0; font-size: 17px; }
 .panel .cards { margin: 0; gap: 0; border-top: 1px solid var(--line); } .panel .card { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 14px 0; } .panel .card p { font-size: 16px; }
@@ -166,7 +166,7 @@ select { width: 100%; padding: 12px 14px; border: 1.5px solid var(--edge); borde
   main.full h1 { font-size: 30px; } .res-h { flex-direction: column; align-items: stretch; } .slim-only { display: inline !important; } .wide-only, .th { display: none !important; } .files { grid-template-columns: 1fr; gap: 12px; margin-top: 24px; } .file { min-height: 0; padding: 16px 18px; } .map { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); gap: 10px; } .map .say { min-height: 1.45em; } .map .key { flex-flow: row wrap; margin-top: 8px; gap: 4px 16px; font-size: 15px; } .bar span { gap: 18px; } .res-h .b { width: 100%; } .dl { width: 100%; text-align: left; } .saved { position: static; white-space: normal; margin-top: 6px; } .saved:empty { display: none; } 
   header.bar { padding-left: 20px; padding-right: 20px; } .tabs { gap: 0 9px; flex-wrap: wrap; justify-content: space-between; margin-top: 8px; padding-top: 6px; } .tabs .find { order: -1; width: 100%; margin: 0; } .tabs button { font-size: 16px; } .view { padding-top: 14px; gap: 10px; } 
   .panel { padding: 20px; width: 100%; border: 0; } .lines button { grid-template-columns: 108px 1fr 28px; } .grid { column-gap: 0; } .cols em { font-size: 12px; } .end > .b { width: 100%; } .opt { grid-template-columns: 1fr; gap: 22px; } .opt nav { flex-direction: row; }
-  .plh, .plan { grid-template-columns: minmax(0, 1fr) repeat(4, 43px); font-size: 15px; gap: 2px; } .plh { font-size: 11px; } .plan { padding-left: 27px; } .v-plans .plan small { display: none; } .strip { grid-template-columns: repeat(6, 1fr); } .strip button { font-size: 15px; } footer.bar { font-size: 15px; }
+  .plh, .plan { grid-template-columns: minmax(0, 1fr) repeat(4, 43px); font-size: 15px; gap: 2px; } .plh { font-size: 11px; } .plan { padding-left: 27px; } .v-plans .plan small, .tip { display: none; } .strip { grid-template-columns: repeat(6, 1fr); } .strip button { font-size: 15px; } footer.bar { font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 @media print { .bar, .toast, .end { display: none; } }
@@ -1372,7 +1372,7 @@ const SAMPLE_NAME = "a made-up season";
     const was = speakerName(id), wasMonth = monthOf(id);
     if (!state.touched.includes(id) && !matchOf(id)) state.touched.push(id);
     state.picks[id] = name; delete state.months[id];
-    state.note = ""; state.changing = false; state.page = 0; state.find = "";
+    state.note = ""; state.changing = false; state.page = 0; state.find = ""; state.allMoved = false;
     rerun();
     if (!ready()) return;
     const now = monthOf(id), moved = movedBy(id).length;
@@ -1392,10 +1392,13 @@ const SAMPLE_NAME = "a made-up season";
     if (!r.fx[id]) {
       const plan = Engine.runPlans(r.data, weightsFrom(state.opts.levels), [state.opts.plan], pinList(id)).plans[state.opts.plan];
       r.fx[id] = new Map(plan.matches.map((m) => [m.pair.club.id, m.pair.prof.name]).concat(plan.held));
+      r.fx[id].terms = new Map(plan.matches.map((m) => [m.pair.club.id, termsOf(m)]));
+      r.fx[id].first = plan.summary.first_choice_lectures;
     }
     return r.fx[id];
   }
-  const movedBy = (id) => (state.picks[id] ? allClubs().filter((c) => c.id !== id && (without1(id).get(c.id) || null) !== speakerName(c.id)).map((c) => ({ club: c, from: without1(id).get(c.id) || null, to: speakerName(c.id) })) : []);
+  const termsOf = (m) => (m ? `${choiceOf(m).replace("Right topic, other talk", "right topic")}, ${String(m.suggested_month || "").slice(0, 3)}` : "");
+  const movedBy = (id) => (state.picks[id] ? allClubs().filter((c) => c.id !== id && (without1(id).get(c.id) || null) !== speakerName(c.id)).map((c) => ({ club: c, from: without1(id).get(c.id) || null, to: speakerName(c.id), was: without1(id).terms.get(c.id) || "", is: termsOf(matchOf(c.id)) })) : []);
 
   // Every plan on the current files and priorities (cached until something changes).
   function allPlans() {
@@ -1586,14 +1589,14 @@ const SAMPLE_NAME = "a made-up season";
   }
 
   const VIEWS = [["clubs", "Clubs"], ["map", "Map"], ["months", "Months"], ["choices", `<span class="wide-only">Talk c</span><span class="slim-only">C</span>hoices`], ["profs", `<span class="wide-only">Professors</span><span class="slim-only">Faculty</span>`], ["plans", "Plans"]];
-  const viewClubs = () => `<div class="row th" aria-hidden="true"><span>Club</span><span>Speaker</span><span>Talk</span><span>Month</span></div><div class="grid" id="club-grid"></div>${pager("clubs")}`;
+  const viewClubs = () => `<div class="row th" aria-hidden="true"><span>Club</span><span>Speaker</span><span>Talk</span><span>Month</span></div><div class="grid" id="club-grid"></div><div class="pager-row">${pager("clubs")}<p class="q tip">Choose a club to see why, or to pick its speaker yourself.</p></div>`;
   function viewMap() {
     const by = tally(booked(), (c) => placeOf(c.name)), off = by.get("Not on the map") || 0; by.delete("Not on the map");
     const max = Math.max(1, ...by.values()), steps = Math.min(4, max), tone = (n) => (steps === 1 ? 4 : Math.round(1 + (Math.ceil(n * steps / max) - 1) * 3 / (steps - 1)));
     const shape = (name) => { const n = by.get(name) || 0; return `<path d="${US_STATES[name]}" class="st s${n ? tone(n) : 0}" ${n ? `data-f="state" data-v="${esc(name)}" tabindex="0" role="button" aria-label="${esc(name)}, ${plural(n, "talk")}"` : 'aria-hidden="true"'}><title>${esc(name)}, ${plural(n, "talk")}</title></path>`; };
     const key = Array.from({ length: steps }, (_, i) => { const lo = Math.floor(i * max / steps) + 1, hi = Math.floor((i + 1) * max / steps); return `<i class="s${tone(hi)}"></i>${lo === hi ? plural(lo, "talk") : `${lo} to ${hi} talks`}`; }).map((x) => `<span>${x}</span>`).join("");
     return `<div class="map"><div><p class="say" id="say">Choose a state to see its talks.</p>
-      <div class="key"><span><i class="s0"></i>No talks</span>${key}${off ? `<button type="button" class="t" data-f="state" data-v="Not on the map">${off} not on the map</button>` : ""}</div></div><svg class="us" viewBox="0 0 975 610" role="group" aria-label="Talks by state">${Object.keys(US_STATES).map(shape).join("")}</svg></div>`;
+      <div class="key"><span><i class="s0"></i>No talk yet</span>${key}${off ? `<button type="button" class="t" data-f="state" data-v="Not on the map">${off} not on the map</button>` : ""}</div></div><svg class="us" viewBox="0 0 975 610" role="group" aria-label="Talks by state">${Object.keys(US_STATES).map(shape).join("")}</svg></div>`;
   }
   function viewMonths() {
     const by = tally(booked(), (c) => monthOf(c.id)), max = Math.max(1, ...by.values()), open = booked().length - [...by.values()].reduce((a, b) => a + b, 0);
@@ -1614,7 +1617,7 @@ const SAMPLE_NAME = "a made-up season";
 
   function screenDone() {
     const n = without(), total = R().grid.clubs.length, changed = R().grid.clubs.filter((c) => mine(c.id)).length;
-    const links = [n ? `<button type="button" class="t" data-f="none">${n} without a speaker</button>` : "", changed ? `<button type="button" class="t" data-f="mine">${plural(changed, "choice")} by you</button>` : ""].filter(Boolean).join("");
+    const links = [n ? `<button type="button" class="t" data-f="none">${n} without a speaker</button>` : "", changed ? `<button type="button" class="t" data-f="mine">${changed} chosen by you</button>` : ""].filter(Boolean).join("");
     return `${back("files", "Back to the files")}
       <div class="res-h"><div class="res-t">${h1(n ? `${withSpeaker()} of ${total} clubs have a speaker` : `All ${total} clubs have a speaker`)}${links ? `<p class="links">${links}</p>` : ""}</div><div class="dl"><button type="button" class="b" id="dl-xlsx">Download Excel</button><p class="saved" id="dl-note" role="status">${esc(state.saved)}</p></div></div>
       <nav class="tabs" aria-label="Ways to look at the result">${VIEWS.map(([k, l]) => `<button type="button" data-view="${k}" ${state.view === k ? 'aria-current="true"' : ""}>${l}</button>`).join("")}${state.view === "clubs" ? `<input class="find" id="q" type="search" placeholder="Find a club or a speaker" aria-label="Find a club or a speaker" value="${esc(state.q)}">` : ""}</nav>
@@ -1643,18 +1646,18 @@ const SAMPLE_NAME = "a made-up season";
   function drawerClub() {
     const club = clubById(state.sel), m = matchOf(club.id), who = speakerName(club.id), u = gapOf(club.id), now = monthOf(club.id);
     const up = state.changing && who ? `<button type="button" class="t" id="keep">Back to ${esc(club.name)}</button>` : state.filter ? `<button type="button" class="t" id="to-group">Back to the list</button>` : "";
-    if (!who || state.changing === "speaker") return `${up}${drawerHead(`Choose a speaker for ${esc(club.name)}`, who ? `${esc(who)} is matched now.` : `${esc(SHORT[u.reason] || u.reason)}.`)}<input class="find" id="fp" type="search" placeholder="Find any professor" aria-label="Find any professor" value="${esc(state.find)}"><div id="choose-list">${chooser(club)}</div>`;
+    if (!who || state.changing === "speaker") return `${up}${drawerHead(`Choose a speaker for ${esc(club.name)}`, who ? `${esc(who)} is matched now. Other clubs may change to make room, and you'll see which.` : `${esc(SHORT[u.reason] || u.reason)}.`)}<input class="find" id="fp" type="search" placeholder="Find any professor" aria-label="Find any professor" value="${esc(state.find)}"><div id="choose-list">${chooser(club)}</div>`;
     const prof = profNamed(who), pair = pairOf(club.id), both = pair.shared_months.length ? pair.shared_months : prof.months, picked = !!state.picks[club.id];
     const clash = now && allClubs().find((c) => c.id !== club.id && speakerName(c.id) === who && monthOf(c.id) === now), moved = movedBy(club.id), auto = picked && without1(club.id).get(club.id);
     const act = (id, label, what) => `<button type="button" class="t" id="${id}" aria-label="${label} ${what}">${label}</button>`;
     return `${up}${drawerHead(esc(club.name))}${noteBox()}
-      <dl><div><dt>Speaker</dt><dd><b class="who">${esc(who)}</b><small>${esc(titleOf(prof))}</small>${picked && !state.note ? `<small class="yours">Your choice. ${auto === who ? "The matcher picks them too." : auto ? `The matcher would send ${esc(auto)}.` : "The matcher had no one."}</small>` : ""}</dd><div class="two-acts">${act("change", "Change", "the speaker")}${picked ? act("undo", "Undo", "your choice") : ""}</div></div>
-        ${picked ? `<div class="wide"><dt>Moved</dt><dd>${moved.length ? `${plural(moved.length, "other club")} changed to make room` : "No other club changed"}</dd>${moved.length ? `<div class="moved">${moved.map((x) => `<button type="button" data-sel="${esc(x.club.id)}"><b class="cut">${esc(x.club.name)}</b><span>${x.from ? esc(x.from) : "No speaker"} → ${x.to ? esc(x.to) : `<i class="bad">No speaker</i>`}</span></button>`).join("")}</div>` : ""}</div>` : ""}
+      <dl><div><dt>Speaker</dt><dd><b class="who">${esc(who)}</b><small>${esc(titleOf(prof))}</small>${picked && !state.note ? `<small class="yours">Your choice. ${auto === who ? "The matcher picks them too." : auto ? `The matcher would send ${esc(auto)}.` : "The matcher had no one."}</small>` : ""}</dd>${picked ? `<div class="two-acts">${act("change", "Change", "the speaker")}<button type="button" class="t" id="undo">Undo this choice</button></div>` : act("change", "Change", "the speaker")}</div>
+        ${picked ? `<div class="wide"><dt>Moved</dt><dd>${moved.length ? `${plural(moved.length, "other club")} changed to make room` : "No other club changed"}${moved.length && without1(club.id).first !== R().plan.summary.first_choice_lectures ? `<small>${without1(club.id).first} first choices before, ${R().plan.summary.first_choice_lectures} now</small>` : ""}</dd>${moved.length ? `<div class="moved">${moved.slice(0, state.allMoved ? 99 : 3).map((x) => `<button type="button" data-sel="${esc(x.club.id)}"><b>${esc(x.club.name)}</b><span>${x.to ? `<strong>${esc(x.to)}</strong>${x.is ? `, ${esc(x.is)}` : ""}` : `<i class="bad">No speaker</i>`}<br>${x.from ? `was ${esc(x.from)}${x.was ? `, ${esc(x.was)}` : ""}` : "had no speaker"}</span></button>`).join("")}${moved.length > 3 && !state.allMoved ? `<button type="button" class="more" id="all-moved">Show ${moved.length - 3} more</button>` : ""}</div>` : ""}</div>` : ""}
         <div><dt>Talk</dt><dd>${esc(talkFor(club.id)) || "Agree it with the club"}</dd></div>
         <div class="wide"><dt>Month</dt><dd>${now || "Agree it with the club"}${clash ? `<small class="bad">Also speaks in ${esc(clash.name)} that month</small>` : ""}</dd>${monthStrip(club.id, now, both)}</div>
         <div><dt>Why</dt><dd>${m ? reasonsFor(m.pair).map(([ic, t]) => `<span class="${ic === "!" ? "bad" : ""}">${t}</span>`).join(" ") : esc(heldWhy(club.id))}</dd></div>
         ${club.comments ? `<div><dt>Club's note</dt><dd>${esc(club.comments)}</dd></div>` : ""}</dl>
-      ${picked ? "" : `<div class="acts"><button type="button" class="b g" id="lock">Keep ${esc(who)} here</button>${state.months[club.id] ? `<button type="button" class="t" id="undo">Undo the month</button>` : ""}</div>`}`;
+      ${picked ? "" : `<div class="acts"><button type="button" class="b g" id="lock">Keep ${esc(who)}, whatever else changes</button>${state.months[club.id] ? `<button type="button" class="t" id="undo">Undo the month</button>` : ""}</div>`}`;
   }
   function renderDrawer() {
     const d = $("#drawer"), open = drawerOpen(), was = !d.hidden;
@@ -1667,7 +1670,7 @@ const SAMPLE_NAME = "a made-up season";
     renderDrawer.key = drawerKey();
   }
   const drawerKey = () => [state.sel, state.changing, state.filter].join("|");
-  function openClub(id) { state.changing = false; state.page = 0; state.note = ""; state.find = ""; go(state.step, { sel: id }); }
+  function openClub(id) { state.changing = false; state.page = 0; state.note = ""; state.find = ""; state.allMoved = false; go(state.step, { sel: id }); }
   function openGroup(f) { PAGE.group = 0; state.sel = null; state.changing = false; go(state.step, { filter: f }); }
   function closeDrawer() {
     const id = state.sel, f = state.filter;
@@ -1713,8 +1716,8 @@ const SAMPLE_NAME = "a made-up season";
   const sheetPicks = () => (ready() ? R().grid.clubs.map((c) => [c.id, c.staff_pick && (R().grid.profs.find((p) => Engine.samePerson(c.staff_pick, p.name)) || {}).name]).filter(([, n]) => n) : []);
   function plansTable() {
     const plans = allPlans(), lead = leaders(plans), cols = [["clubs_matched", "Clubs"], ["first_choice_lectures", "1st choice"], ["repeat_speakers", "Repeats"], ["profs_used", "Faculty"]];
-    return `<p class="say">Five ways to match the same clubs. ★ is the best in its column. Choose one to use it.</p><div class="plans"><div class="plh"><span></span>${cols.map(([, l]) => `<span>${l}</span>`).join("")}</div>
-      ${plans.map((p) => `<label class="plan"><input type="radio" name="plan" value="${p.key}" ${state.opts.plan === p.key ? "checked" : ""}><b>${esc(p.label)}</b>${cols.map(([k, l]) => `<span aria-label="${l} ${p.summary[k]}">${lead[k].has(p.key) ? "★ " : ""}${p.summary[k]}</span>`).join("")}<small>${esc(BLURB[p.key])}</small></label>`).join("")}</div>`;
+    return `<p class="say">Choose a plan to use it. Your own choices stay in every plan. ★ is the best in its column. Repeats are clubs hearing someone they had in the last four years.</p><div class="plans"><div class="plh"><span></span>${cols.map(([, l]) => `<span>${l}</span>`).join("")}</div>
+      ${plans.map((p) => `<label class="plan"><input type="radio" name="plan" value="${p.key}" ${state.opts.plan === p.key ? "checked" : ""}><b>${esc(p.label)}</b>${cols.map(([k, l]) => `<span aria-label="${l} ${p.summary[k]}">${lead[k].has(p.key) ? "★ " : ""}${p.summary[k]}</span>`).join("")}<small>${esc({ recommended: "The most clubs, then each club's favourite talk, with no repeats and talks shared fairly.", balanced: "More faculty, no repeats, and professors sent where they asked to go." }[p.key] || BLURB[p.key])}</small></label>`).join("")}</div>`;
   }
 
   function screenOptions() {
@@ -1910,6 +1913,7 @@ const SAMPLE_NAME = "a made-up season";
     const fp = $("#fp", d); if (fp) fp.oninput = () => { state.find = fp.value; state.page = 0; $("#choose-list").innerHTML = chooser(clubById(state.sel)); list(); };
     on("#change", change("speaker")); on("#keep", change(false));
     on("#to-group", () => { state.sel = null; state.note = ""; renderDrawer(); });
+    on("#all-moved", () => { state.allMoved = true; renderDrawer(); });
     on("#undo", () => release(state.sel)); on("#lock", () => choose(state.sel, speakerName(state.sel)));
     on("#undo-all", () => { state.picks = {}; state.months = {}; state.filter = null; rerun(); toast("The matcher's own plan is back"); });
   }
