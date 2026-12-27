@@ -119,7 +119,7 @@ main.full > .grid + .end { margin-top: 18px; } .end { display: flex; flex-wrap: 
 
 /* The drawer */
 .drawer { position: fixed; inset: 0; z-index: 4; } .shade { position: absolute; inset: 0; background: rgba(4, 14, 30, .55); }
-.panel { position: absolute; top: 0; right: 0; bottom: 0; width: min(520px, 100%); background: var(--panel); border-left: 1px solid var(--line); padding: 28px 34px calc(28px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: stretch; gap: 20px; overflow: auto; }
+.panel { position: absolute; top: 0; right: 0; bottom: 0; width: min(560px, 100%); background: var(--panel); border-left: 1px solid var(--line); padding: 28px 34px calc(28px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: stretch; gap: 20px; overflow: auto; }
 .panel > .t { align-self: flex-start; font-size: 17px; } .panel > * { flex: none; } .panel > .grid { flex: 1; min-height: 200px; }
 .in-right { animation: in .2s ease-out; } @keyframes in { from { transform: translateX(40px); opacity: 0; } }
 .dr-h { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; } .dr-h h2 { font: var(--title); font-size: 34px; letter-spacing: var(--title-gap); outline: none; text-wrap: balance; } .dr-h + .q { margin-top: -12px; }
@@ -127,7 +127,7 @@ main.full > .grid + .end { margin-top: 18px; } .end { display: flex; flex-wrap: 
 .who { font-weight: 600; } .panel dd small { display: block; font-size: 16px; color: var(--text-2); }
 .panel dl { display: grid; border-top: 1px solid var(--line); } .panel dl > div { display: grid; grid-template-columns: 96px 1fr auto; gap: 14px; padding: 14px 0; align-items: start; border-bottom: 1px solid var(--line); } .panel dt { color: var(--text-2); } .panel dl .t { padding: 0; font-size: 17px; } .panel dl .wide { row-gap: 12px; }
 .two-acts { grid-column: 2 / -1; display: flex; gap: 22px; margin-top: -4px; } .moved strong { color: var(--text); font-weight: 600; } .moved .more { display: block; text-decoration: underline; text-underline-offset: 4px; } .panel dd .yours { color: var(--gold); margin-top: 4px; } .strip { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; } .strip button { background: none; border: 1.5px solid var(--edge); border-radius: 3px; padding: 7px 0; font-size: 14px; font-weight: 500; } .strip button:hover:not(:disabled) { background: var(--hover); } .strip button:disabled { border-color: transparent; color: var(--text-2); opacity: .8; font-weight: 400; cursor: default; } .strip [aria-pressed="true"], .strip [aria-pressed="true"]:hover:not(:disabled) { background: var(--mark); border-color: var(--mark); color: var(--on-mark); font-weight: 700; }
-.moved { grid-column: 1 / -1; display: grid; } .moved button { display: grid; grid-template-columns: minmax(0, 98px) minmax(0, 1fr); gap: 12px; background: none; border: 0; border-top: 1px solid var(--line); padding: 9px 0; text-align: left; font-size: 16px; } .moved button:hover { background: var(--hover); } .moved span { color: var(--text-2); } .moved i { font-style: normal; }
+.moved { grid-column: 1 / -1; display: grid; } .moved button { display: grid; grid-template-columns: minmax(0, 98px) minmax(0, 1fr); gap: 12px; background: none; border: 0; border-top: 1px solid var(--line); padding: 9px 0; text-align: left; font-size: 15.5px; text-wrap: pretty; } .moved button:hover { background: var(--hover); } .moved span { color: var(--text-2); } .moved i { font-style: normal; }
 #choose-list { display: grid; gap: 16px; }
 .panel .acts { margin: 0; align-items: center; gap: 14px 24px; } .panel .note { margin: 0; font-size: 17px; }
 .panel .cards { margin: 0; gap: 0; border-top: 1px solid var(--line); } .panel .card { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 14px 0; } .panel .card p { font-size: 16px; }
@@ -1397,8 +1397,22 @@ const SAMPLE_NAME = "a made-up season";
     }
     return r.fx[id];
   }
-  const termsOf = (m) => (m ? `${choiceOf(m).replace("Right topic, other talk", "right topic")}, ${String(m.suggested_month || "").slice(0, 3)}` : "");
-  const movedBy = (id) => (state.picks[id] ? allClubs().filter((c) => c.id !== id && (without1(id).get(c.id) || null) !== speakerName(c.id)).map((c) => ({ club: c, from: without1(id).get(c.id) || null, to: speakerName(c.id), was: without1(id).terms.get(c.id) || "", is: termsOf(matchOf(c.id)) })) : []);
+  // The old arrangement, naming only the parts that are different now.
+  const wasText = (was, is) => {
+    if (was && was === is) return "same talk and month";
+    const [a, b] = [was, is].map((x) => [x.slice(0, -5), x.slice(-3)]);
+    return a[0] === b[0] ? `same talk, ${a[1]}` : was;
+  };
+  const termsOf = (m) => (m ? `${talkOf(m.pair)}, ${String(m.suggested_month || "").slice(0, 3)}` : "");
+  // Everything that is different for the other clubs because of one choice, whoever lost that speaker first.
+  const movedBy = (id) => {
+    if (!state.picks[id]) return [];
+    const old = without1(id), mine = state.picks[id];
+    return allClubs().filter((c) => c.id !== id)
+      .map((c) => ({ club: c, from: old.get(c.id) || null, to: speakerName(c.id), was: old.terms.get(c.id) || "", is: termsOf(matchOf(c.id)) }))
+      .filter((x) => x.from !== x.to || x.was !== x.is)
+      .sort((a, b) => (b.from === mine) - (a.from === mine));
+  };
 
   // Every plan on the current files and priorities (cached until something changes).
   function allPlans() {
@@ -1652,7 +1666,7 @@ const SAMPLE_NAME = "a made-up season";
     const act = (id, label, what) => `<button type="button" class="t" id="${id}" aria-label="${label} ${what}">${label}</button>`;
     return `${up}${drawerHead(esc(club.name))}${noteBox()}
       <dl><div><dt>Speaker</dt><dd><b class="who">${esc(who)}</b><small>${esc(titleOf(prof))}</small>${picked && !state.note ? `<small class="yours">Your choice. ${auto === who ? "The matcher picks them too." : auto ? `The matcher would send ${esc(auto)}.` : "The matcher had no one."}</small>` : ""}</dd>${picked ? `<div class="two-acts">${act("change", "Change", "the speaker")}<button type="button" class="t" id="undo">Undo this choice</button></div>` : act("change", "Change", "the speaker")}</div>
-        ${picked ? `<div class="wide"><dt>Moved</dt><dd>${moved.length ? `${plural(moved.length, "other club")} changed to make room` : "No other club changed"}${moved.length && without1(club.id).first !== R().plan.summary.first_choice_lectures ? `<small>${without1(club.id).first} first choices before, ${R().plan.summary.first_choice_lectures} now</small>` : ""}</dd>${moved.length ? `<div class="moved">${moved.slice(0, state.allMoved ? 99 : 3).map((x) => `<button type="button" data-sel="${esc(x.club.id)}"><b>${esc(x.club.name)}</b><span>${x.to ? `<strong>${esc(x.to)}</strong>${x.is ? `, ${esc(x.is)}` : ""}` : `<i class="bad">No speaker</i>`}<br>${x.from ? `was ${esc(x.from)}${x.was ? `, ${esc(x.was)}` : ""}` : "had no speaker"}</span></button>`).join("")}${moved.length > 3 && !state.allMoved ? `<button type="button" class="more" id="all-moved">Show ${moved.length - 3} more</button>` : ""}</div>` : ""}</div>` : ""}
+        ${picked ? `<div class="wide"><dt>Changed</dt><dd>${moved.length ? `${plural(moved.length, "other club")} changed to make room` : "No other club changed"}${moved.length && without1(club.id).first !== R().plan.summary.first_choice_lectures ? `<small>${without1(club.id).first} first choices before, ${R().plan.summary.first_choice_lectures} now</small>` : ""}</dd>${moved.length ? `<div class="moved">${moved.slice(0, state.allMoved ? 99 : 8).map((x) => `<button type="button" data-sel="${esc(x.club.id)}"><b>${esc(x.club.name)}</b><span>${x.to ? `<strong>${esc(x.to)}</strong>${x.is ? `, ${esc(x.is)}` : ""}` : `<i class="bad">No speaker</i>`}<br>${x.from ? `was ${esc(x.from)}${x.was ? `, ${esc(wasText(x.was, x.is))}` : ""}` : "had no speaker"}</span></button>`).join("")}${moved.length > 8 && !state.allMoved ? `<button type="button" class="more" id="all-moved">Show the other ${moved.length - 8}</button>` : ""}</div>` : ""}</div>` : ""}
         <div><dt>Talk</dt><dd>${esc(talkFor(club.id)) || "Agree it with the club"}</dd></div>
         <div class="wide"><dt>Month</dt><dd>${now || "Agree it with the club"}${clash ? `<small class="bad">Also speaks in ${esc(clash.name)} that month</small>` : ""}</dd>${monthStrip(club.id, now, both)}</div>
         <div><dt>Why</dt><dd>${m ? reasonsFor(m.pair).map(([ic, t]) => `<span class="${ic === "!" ? "bad" : ""}">${t}</span>`).join(" ") : esc(heldWhy(club.id))}</dd></div>
